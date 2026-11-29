@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.7.1';
+var APP_VERSION = '1.9.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -192,6 +192,39 @@ function applyTheme() {
   else document.documentElement.removeAttribute('data-theme');
 }
 function themeLabel(th) { return th === 'dark' ? t('settings.themeDark') : th === 'light' ? t('settings.themeLight') : t('settings.themeSystem'); }
+/* accent color presets, applied as inline CSS-variable overrides on <html> so they work the
+   same whether the current theme is light, dark or system - the override just sits on top of
+   whichever palette the theme CSS picked. --accent-soft is a translucent rgba() of the same
+   color rather than a separate hex, so it automatically reads right against either a light or
+   a dark surface underneath it without needing two precomputed tints. */
+var ACCENT_PRESETS = [
+  { value: '', swatch: '#0B6B58', name: 'default' },
+  { value: '#1D63C9', swatch: '#1D63C9', name: 'blue' },
+  { value: '#6A3FD1', swatch: '#6A3FD1', name: 'purple' },
+  { value: '#C2650A', swatch: '#C2650A', name: 'orange' },
+  { value: '#B3261E', swatch: '#B3261E', name: 'red' },
+  { value: '#0E7C86', swatch: '#0E7C86', name: 'teal' },
+  { value: '#C2185B', swatch: '#C2185B', name: 'pink' },
+  { value: '#3949AB', swatch: '#3949AB', name: 'indigo' }
+];
+function hexToRgb(hex) {
+  var h = String(hex || '').replace('#', '');
+  return { r: parseInt(h.substr(0, 2), 16) || 0, g: parseInt(h.substr(2, 2), 16) || 0, b: parseInt(h.substr(4, 2), 16) || 0 };
+}
+function readableFg(hex) {
+  var c = hexToRgb(hex);
+  var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255;
+  return lum > 0.6 ? '#14231F' : '#FFFFFF';
+}
+function applyAccent() {
+  var hex = S && S.settings && S.settings.accentColor;
+  var root = document.documentElement.style;
+  if (!hex) { root.removeProperty('--accent'); root.removeProperty('--accent-fg'); root.removeProperty('--accent-soft'); return; }
+  var c = hexToRgb(hex);
+  root.setProperty('--accent', hex);
+  root.setProperty('--accent-fg', readableFg(hex));
+  root.setProperty('--accent-soft', 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',0.16)');
+}
 /* ---------- daily reminder: a real OS notification so the shop owner is nudged to open the app
    even while it's closed. Capacitor's local notifications can't run live JS to recompute content
    at fire time, so the text is always generic ("check Bello stock") - the specific low-stock /
@@ -241,6 +274,14 @@ var STR = {
   'settings.country': { ar: 'الدولة', fr: 'Pays', en: 'Country' },
   'settings.currency': { ar: 'العملة', fr: 'Devise', en: 'Currency' },
   'settings.currencyNote': { ar: 'تتغيّر تلقائيًا حسب الدولة، ويمكنك تبديلها يدويًا.', fr: 'Change automatiquement selon le pays ; vous pouvez la modifier manuellement.', en: 'Changes automatically with the country; you can override it manually.' },
+  'settings.logo': { ar: 'شعار المحل', fr: 'Logo du magasin', en: 'Shop logo' },
+  'settings.logoNote': { ar: 'يظهر الشعار فوق الفاتورة الرسمية والبروفورما، وفوق وصل البيع العادي (طباعة أو مشاركة كصورة/PDF).', fr: 'Le logo apparaît en haut de la facture officielle et du proforma, ainsi que sur le reçu simple (impression ou partage en image/PDF).', en: 'The logo appears at the top of the official invoice and proforma, and on the plain receipt (print or share as image/PDF).' },
+  'settings.addLogo': { ar: '+ إضافة شعار', fr: '+ Ajouter un logo', en: '+ Add a logo' },
+  'settings.changeLogo': { ar: 'تغيير الشعار', fr: 'Changer le logo', en: 'Change logo' },
+  'settings.removeLogo': { ar: 'حذف الشعار', fr: 'Supprimer le logo', en: 'Remove logo' },
+  'settings.logoSaved': { ar: 'تم حفظ الشعار', fr: 'Logo enregistré', en: 'Logo saved' },
+  'settings.logoRemoved': { ar: 'تم حذف الشعار', fr: 'Logo supprimé', en: 'Logo removed' },
+  'settings.logoFailed': { ar: 'تعذّر حفظ الشعار، جرّب صورة أصغر', fr: 'Échec de l’enregistrement du logo, essayez une image plus petite', en: 'Couldn’t save the logo, try a smaller image' },
   'settings.officialTitle': { ar: 'معلومات رسمية (اختياري، تظهر في الفاتورة الرسمية والبروفورما فقط)', fr: 'Informations officielles (facultatif, affichées uniquement sur la facture et le proforma)', en: 'Official business info (optional, shown only on invoices and proformas)' },
   'activate.intro': { ar: 'أدخل رقم الهاتف ورمز التفعيل اللي تحصلت عليهم عند الشراء.', fr: 'Entrez le numéro de téléphone et le code d’activation reçus à l’achat.', en: 'Enter the phone number and activation code you received at purchase.' },
   'activate.phone': { ar: 'رقم الهاتف', fr: 'Numéro de téléphone', en: 'Phone number' },
@@ -296,6 +337,15 @@ var STR = {
   'settings.themeSystem': { ar: 'النظام', fr: 'Système', en: 'System' },
   'settings.themeLight': { ar: 'فاتح', fr: 'Clair', en: 'Light' },
   'settings.themeDark': { ar: 'داكن', fr: 'Sombre', en: 'Dark' },
+  'settings.accentColor': { ar: 'لون التطبيق', fr: 'Couleur de l’application', en: 'App color' },
+  'color.default': { ar: 'أخضر (افتراضي)', fr: 'Vert (par défaut)', en: 'Green (default)' },
+  'color.blue': { ar: 'أزرق', fr: 'Bleu', en: 'Blue' },
+  'color.purple': { ar: 'بنفسجي', fr: 'Violet', en: 'Purple' },
+  'color.orange': { ar: 'برتقالي', fr: 'Orange', en: 'Orange' },
+  'color.red': { ar: 'أحمر', fr: 'Rouge', en: 'Red' },
+  'color.teal': { ar: 'فيروزي', fr: 'Bleu sarcelle', en: 'Teal' },
+  'color.pink': { ar: 'وردي', fr: 'Rose', en: 'Pink' },
+  'color.indigo': { ar: 'كحلي', fr: 'Indigo', en: 'Indigo' },
   'alerts.reminderNote': { ar: 'إشعار يومي من الهاتف (حتى والتطبيق مغلق) يذكّرك تفتح Bello stock باش تشوف التنبيهات (المخزون الناقص والديون القديمة).', fr: 'Une notification quotidienne du téléphone (même application fermée) vous rappelle d’ouvrir Bello stock pour voir les alertes.', en: 'A daily phone notification (even while the app is closed) reminding you to open Bello stock to check the alerts.' },
   'alerts.reminderToggle': { ar: 'تفعيل التذكير اليومي', fr: 'Activer le rappel quotidien', en: 'Enable the daily reminder' },
   'alerts.reminderTime': { ar: 'الوقت', fr: 'Heure', en: 'Time' },
@@ -815,7 +865,7 @@ function norm(s) {
 }
 function seed() {
   var st = {
-    settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', dailyReminder: false, reminderHour: 9, reminderMinute: 0 },
+    settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '' },
     seq: { id: 0, inv: 0 },
     products: [],
     customers: [],
@@ -846,9 +896,11 @@ function normalizeState(o) {
   if (o.settings.art == null) o.settings.art = '';
   if (o.settings.stampDutyRate == null) o.settings.stampDutyRate = '';
   if (!o.settings.theme) o.settings.theme = 'system';
+  if (o.settings.accentColor == null) o.settings.accentColor = '';
   if (o.settings.dailyReminder == null) o.settings.dailyReminder = false;
   if (o.settings.reminderHour == null) o.settings.reminderHour = 9;
   if (o.settings.reminderMinute == null) o.settings.reminderMinute = 0;
+  if (o.settings.logo == null) o.settings.logo = '';
   return o;
 }
 function load() {
@@ -1366,6 +1418,7 @@ function receiptPrintHtml(inv) {
   }).join('');
   return '<div dir="' + (lang() === 'ar' ? 'rtl' : 'ltr') + '" style="font-family:monospace;width:100%;max-width:420px;margin:0 auto;font-size:13px">' +
     (contact ? '<div style="text-align:left;font-size:11px;line-height:1.5;margin-bottom:4px">' + contact + '</div>' : '') +
+    (S.settings.logo ? '<div style="text-align:center"><img src="' + S.settings.logo + '" style="max-height:56px;max-width:160px"></div>' : '') +
     '<div style="text-align:center"><b>' + esc(S.settings.shop) + '</b><br><bdi dir="ltr">' + dt(inv.ts) + '</bdi><br>' + t('receipt.invoiceNo') + ' <bdi dir="ltr">' + inv.number + '</bdi>' + (c ? '<br>' + t('receipt.customer') + ': ' + esc(c.name) : '') + '</div><hr>' +
     '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px"><thead><tr>' +
     '<th style="' + th + '">' + t('receipt.colItem') + '</th><th style="' + th + '">' + t('receipt.colQty') + '</th><th style="' + th + '">' + t('receipt.colUnit') + '</th><th style="' + th + '">' + t('receipt.colTotal') + '</th>' +
@@ -1417,7 +1470,7 @@ function officialPrintHtml(inv, maxWidth) {
   var barcode = '<div style="height:24px;width:130px;margin-top:4px;background:repeating-linear-gradient(90deg,#000 0,#000 2px,#fff 2px,#fff 4px)"></div>';
   return '<div dir="' + (ar ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;width:100%;max-width:' + (maxWidth || '480px') + ';margin:0 auto;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between;gap:14px;font-size:11px;line-height:1.6">' +
-    '<div style="text-align:start"><b style="font-size:15px">' + esc(S.settings.shop) + '</b>' + (legal.length ? '<div>' + legal.join('</div><div>') + '</div>' : '') + '</div>' +
+    '<div style="text-align:start">' + (S.settings.logo ? '<img src="' + S.settings.logo + '" style="max-height:48px;max-width:140px;display:block;margin-bottom:4px">' : '') + '<b style="font-size:15px">' + esc(S.settings.shop) + '</b>' + (legal.length ? '<div>' + legal.join('</div><div>') + '</div>' : '') + '</div>' +
     '<div style="text-align:end"><b>' + t('receipt.client') + ':</b><div>' + (c ? esc(c.name) : t('receipt.walkIn')) + '</div>' + (c && c.phone ? '<div><bdi dir="ltr">' + esc(c.phone) + '</bdi></div>' : '') + '</div>' +
     '</div>' +
     '<div style="text-align:center;margin-top:10px"><b style="font-size:21px">' + docTitle(inv.docType) + '</b></div>' +
@@ -1551,6 +1604,30 @@ function shareReceiptAs(inv, kind) {
     });
   }).catch(function () { toast(t('receipt.shareFailed')); });
 }
+/* ---------- shop logo: resized client-side to a small PNG data URI before it's stored, so a
+   multi-megapixel camera photo doesn't bloat localStorage - only the printed/shared invoice
+   needs it, never the plain-text share which stays text-only. ---------- */
+function processLogoFile(file) {
+  var reader = new FileReader();
+  reader.onload = function () {
+    var img = new Image();
+    img.onload = function () {
+      var maxDim = 240;
+      var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+      var w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      try { S.settings.logo = canvas.toDataURL('image/png'); save(); formProfile(); toast(t('settings.logoSaved')); }
+      catch (e) { toast(t('settings.logoFailed')); }
+    };
+    img.onerror = function () { toast(t('settings.logoFailed')); };
+    img.src = String(reader.result);
+  };
+  reader.onerror = function () { toast(t('settings.logoFailed')); };
+  reader.readAsDataURL(file);
+}
 /* ---------- backup: export the whole app state as a JSON file (shared via the normal
    Android share sheet, so the person can pick "Save to Drive", email it, etc.), and
    import it back later from that same file. ---------- */
@@ -1614,6 +1691,7 @@ function showReceipt(inv) {
     var c = inv.customerId ? cust(inv.customerId) : null;
     var contact = (S.settings.phone ? '<div><bdi dir="ltr">' + esc(S.settings.phone) + '</bdi></div>' : '') + (S.settings.address ? '<div>' + esc(S.settings.address) + '</div>' : '');
     paperBody = (contact ? '<div style="text-align:left;font-size:11px;line-height:1.5;margin-bottom:4px">' + contact + '</div>' : '') +
+      (S.settings.logo ? '<div class="c"><img src="' + S.settings.logo + '" style="max-height:56px;max-width:160px"></div>' : '') +
       '<div class="c"><b>' + esc(S.settings.shop) + '</b><br><bdi dir="ltr" class="num">' + dt(inv.ts) + '</bdi><br>' + t('receipt.invoiceNo') + ' <span class="num">' + inv.number + '</span>' + (c ? '<br>' + t('receipt.customer') + ': ' + esc(c.name) : '') + '</div><hr>' +
       '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr>' +
       '<th style="text-align:start;border-bottom:1px solid #ccc;padding:3px 4px">' + t('receipt.colItem') + '</th>' +
@@ -1849,7 +1927,15 @@ function formSettings() {
 }
 function formProfile() {
   sheetBackTo = formSettings;
-  openSheet(t('settings.menuProfile'), backBtn() + '<form data-form="settingsProfile">' +
+  openSheet(t('settings.menuProfile'), backBtn() +
+    '<h2 class="sec" style="margin-top:4px">' + t('settings.logo') + '</h2>' +
+    '<div class="note">' + t('settings.logoNote') + '</div>' +
+    (S.settings.logo ? '<div style="text-align:center;margin-top:10px"><img src="' + S.settings.logo + '" style="max-width:140px;max-height:140px;border-radius:8px;border:1px solid var(--line)"></div>' : '') +
+    '<div class="actions" style="margin-top:10px">' +
+    '<label class="btn primary" style="text-align:center;cursor:pointer">' + (S.settings.logo ? t('settings.changeLogo') : t('settings.addLogo')) + '<input type="file" id="logoFile" accept="image/*" style="display:none"></label>' +
+    (S.settings.logo ? '<button type="button" class="btn danger" data-act="removeLogo">' + t('settings.removeLogo') + '</button>' : '') +
+    '</div>' +
+    '<form data-form="settingsProfile">' +
     field('shop', t('settings.shop'), 'type="text" autocomplete="off" value="' + esc(S.settings.shop || '') + '"') +
     field('phone', t('settings.phone'), 'type="tel" inputmode="tel" autocomplete="off" value="' + esc(S.settings.phone || '') + '"') +
     field('address', t('settings.address'), 'type="text" autocomplete="off" value="' + esc(S.settings.address || '') + '"') +
@@ -1864,12 +1950,19 @@ function formProfile() {
 function formAppearance() {
   sheetBackTo = formSettings;
   var th = S.settings.theme || 'system';
+  var cur = S.settings.accentColor || '';
+  var swatches = ACCENT_PRESETS.map(function (p) {
+    var selected = cur === p.value;
+    return '<button type="button" data-act="setAccent" data-hex="' + p.value + '" aria-label="' + t('color.' + p.name) + '" aria-pressed="' + selected + '" style="width:42px;height:42px;border-radius:50%;flex:0 0 auto;border:' + (selected ? '3px solid var(--fg)' : '1px solid var(--line)') + ';background:' + p.swatch + '"></button>';
+  }).join('');
   openSheet(t('settings.menuAppearance'), backBtn() +
     '<div class="seg" role="group" style="grid-template-columns:repeat(3,1fr)">' +
     '<button type="button" data-act="setTheme" data-th="system" aria-pressed="' + (th === 'system') + '">' + t('settings.themeSystem') + '</button>' +
     '<button type="button" data-act="setTheme" data-th="light" aria-pressed="' + (th === 'light') + '">' + t('settings.themeLight') + '</button>' +
     '<button type="button" data-act="setTheme" data-th="dark" aria-pressed="' + (th === 'dark') + '">' + t('settings.themeDark') + '</button>' +
-    '</div>');
+    '</div>' +
+    '<h2 class="sec" style="margin-top:16px">' + t('settings.accentColor') + '</h2>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">' + swatches + '</div>');
 }
 function formLangCurrency() {
   sheetBackTo = formSettings;
@@ -2171,6 +2264,7 @@ var ACTS = {
   settingsBackup: formBackup,
   settingsAbout: formAbout,
   setTheme: function (b) { S.settings.theme = b.dataset.th; save(); applyTheme(); formAppearance(); },
+  setAccent: function (b) { S.settings.accentColor = b.dataset.hex || ''; save(); applyAccent(); formAppearance(); },
   saveReminder: function () {
     var onEl = document.getElementById('reminderOn'), timeEl = document.getElementById('reminderTime');
     S.settings.dailyReminder = !!(onEl && onEl.checked);
@@ -2179,11 +2273,12 @@ var ACTS = {
     S.settings.reminderMinute = parseInt(parts[1], 10) || 0;
     save(); applyReminderSchedule(); formNotifications(); toast(t('form.settingsSaved'));
   },
+  removeLogo: function () { S.settings.logo = ''; save(); formProfile(); toast(t('settings.logoRemoved')); },
   setPin: formSetPin,
   changePin: formSetPin,
   disablePin: function () { setPin(''); closeSheet(); formSecurity(); toast(t('pin.disabled')); },
   reset: formResetConfirm,
-  confirmReset: function () { S = seed(); ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; save(); closeSheet(); applyLangAttrs(); applyTheme(); render(); toast(t('reports.resetDone')); },
+  confirmReset: function () { S = seed(); ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; save(); closeSheet(); applyLangAttrs(); applyTheme(); applyAccent(); render(); toast(t('reports.resetDone')); },
   openReturn: function (b) { formReturn(+b.dataset.id); },
   confirmReturn: function (b) {
     var invId = +b.dataset.id;
@@ -2207,7 +2302,7 @@ var ACTS = {
     if (!_pendingImport) return;
     S = _pendingImport; _pendingImport = null;
     ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash';
-    save(); closeSheet(); applyLangAttrs(); applyTheme(); render(); toast(t('settings.importDone'));
+    save(); closeSheet(); applyLangAttrs(); applyTheme(); applyAccent(); render(); toast(t('settings.importDone'));
   }
 };
 document.addEventListener('click', function (e) {
@@ -2232,6 +2327,13 @@ document.addEventListener('change', function (e) {
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'discVal') { ui.discountValue = e.target.value; cartInto(); } });
 document.addEventListener('change', function (e) {
+  if (e.target.id === 'logoFile') {
+    var lf = e.target.files && e.target.files[0];
+    if (lf) processLogoFile(lf);
+    e.target.value = '';
+  }
+});
+document.addEventListener('change', function (e) {
   if (e.target.id === 'importBackupFile') {
     var f = e.target.files && e.target.files[0];
     if (f) importBackupFromFile(f);
@@ -2254,6 +2356,7 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !d
 function startApp() {
   applyLangAttrs();
   applyTheme();
+  applyAccent();
   var splashTagEl = document.getElementById('splashTag'); if (splashTagEl) splashTagEl.textContent = t('splashTag');
   syncBrand();
   render();

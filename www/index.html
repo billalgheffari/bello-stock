@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.7.0';
+var APP_VERSION = '1.7.1';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -1137,7 +1137,8 @@ var ICONS = {
   suppliers: '<path d="M4 17V7l6-3 6 3v10"/><path d="M4 17h16M8 17v-5h4v5"/><circle cx="18" cy="16" r="2.6"/>',
   expense: '<path d="M12 3v18M7 7.5c0-1.9 2-3 5-3s5 1.1 5 2.5c0 1.6-2 2.5-5 2.5s-5 .9-5 2.5c0 1.4 2 2.5 5 2.5s5-1.1 5-3"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
-  reports: '<path d="M5 20V10M12 20V4M19 20v-7"/>'
+  reports: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 12a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2 1.2l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>'
 };
 var TITLES = { sale: 'titles.sale', products: 'titles.products', customers: 'titles.customers', cash: 'titles.cash', reports: 'titles.reports' };
 
@@ -1149,11 +1150,24 @@ function syncBrand() {
 
 /* ---------- history-based back button: pressing back closes a sheet, then returns home, only exits the app from the home screen ---------- */
 var suppressPop = false;
+/* when a "sub-page" sheet is open (e.g. a Settings section), back should return to its parent
+   page instead of closing the sheet straight to whatever tab is underneath - set by the sub-page
+   itself right after it opens, and cleared by openSheet() by default for every other sheet */
+var sheetBackTarget = null;
 function nav(tab) { history.pushState({ layer: 'tab' }, '', '#' + tab); ui.tab = tab; render(); window.scrollTo(0, 0); }
+/* a sheet can be nested one level deep (e.g. a settings sub-page opened from the settings menu);
+   "back" out of it should return to that parent screen, not close everything in one jump. Each
+   drill-down page sets this to the function that redraws its parent before calling openSheet();
+   the top-level page of any drill-down (the settings menu itself) clears it back to null. */
+var sheetBackTo = null;
+function dismissSheet() {
+  if (sheetBackTo) { var fn = sheetBackTo; sheetBackTo = null; fn(); }
+  else { closeSheet(); render(); }
+}
 window.addEventListener('popstate', function () {
   if (suppressPop) { suppressPop = false; return; }
   var w = document.getElementById('sheetWrap');
-  if (!w.hidden) { w.hidden = true; return; }
+  if (!w.hidden) { dismissSheet(); return; }
   if (ui.tab !== 'home') { ui.tab = 'home'; render(); window.scrollTo(0, 0); }
 });
 /* the phone's hardware back key does NOT reuse the browser history above unless we take it over
@@ -1161,7 +1175,7 @@ window.addEventListener('popstate', function () {
    exits from the home screen. */
 function handleHardwareBack() {
   var w = document.getElementById('sheetWrap');
-  if (!w.hidden) { w.hidden = true; return; }
+  if (!w.hidden) { dismissSheet(); return; }
   if (ui.tab !== 'home') { ui.tab = 'home'; render(); window.scrollTo(0, 0); return; }
   if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) Capacitor.Plugins.App.exitApp();
 }
@@ -1209,7 +1223,8 @@ function tabHome() {
   var items = [
     ['sale', 'home.sale', 'sale'], ['products', 'home.products', 'products'],
     ['customers', 'home.customers', 'customers'], ['suppliers', 'home.suppliers', 'suppliers'],
-    ['expense', 'home.expense', 'expense'], ['cash', 'home.cash', 'cash'], ['reports', 'home.reports', 'reports']
+    ['expense', 'home.expense', 'expense'], ['cash', 'home.cash', 'cash'], ['reports', 'home.reports', 'reports'],
+    ['settings', 'settings.title', 'settings']
   ];
   return '<h2 class="sec" style="margin-top:4px">' + t('home.title') + '</h2>' +
     alertsBanner() +
@@ -1237,7 +1252,7 @@ function openSheet(title, html) {
   var f = document.querySelector('#sheetBody input:not([type=hidden]), #sheetBody select');
   if (f) f.focus();
 }
-function closeSheet() { document.getElementById('sheetWrap').hidden = true; }
+function closeSheet() { document.getElementById('sheetWrap').hidden = true; sheetBackTo = null; }
 
 /* --- sale --- */
 function tabSale() {
@@ -1816,11 +1831,12 @@ function formSupplier() {
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('form.saveSupplier') + '</button></div></form>');
 }
 /* ---------- settings: a menu of rows, each opening its own small sub-page ---------- */
-function backBtn() { return '<button type="button" class="btn small" data-act="settingsMenu" style="margin-bottom:12px">→ ' + t('nav.back') + '</button>'; }
+function backBtn(act) { return '<button type="button" class="btn small" data-act="' + (act || 'settingsMenu') + '" style="margin-bottom:12px">→ ' + t('nav.back') + '</button>'; }
 function settingsRow(act, label, sub) {
   return '<button type="button" class="row" data-act="' + act + '" style="width:100%;border:0;background:none;text-align:start"><div class="grow"><div class="name">' + label + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div></button>';
 }
 function formSettings() {
+  sheetBackTo = null;
   openSheet(t('settings.title'), '<div class="card" style="margin-top:4px">' +
     settingsRow('settingsProfile', t('settings.menuProfile')) +
     settingsRow('settingsAppearance', t('settings.menuAppearance'), themeLabel(S.settings.theme)) +
@@ -1832,6 +1848,7 @@ function formSettings() {
     '</div>');
 }
 function formProfile() {
+  sheetBackTo = formSettings;
   openSheet(t('settings.menuProfile'), backBtn() + '<form data-form="settingsProfile">' +
     field('shop', t('settings.shop'), 'type="text" autocomplete="off" value="' + esc(S.settings.shop || '') + '"') +
     field('phone', t('settings.phone'), 'type="tel" inputmode="tel" autocomplete="off" value="' + esc(S.settings.phone || '') + '"') +
@@ -1845,6 +1862,7 @@ function formProfile() {
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
 }
 function formAppearance() {
+  sheetBackTo = formSettings;
   var th = S.settings.theme || 'system';
   openSheet(t('settings.menuAppearance'), backBtn() +
     '<div class="seg" role="group" style="grid-template-columns:repeat(3,1fr)">' +
@@ -1854,6 +1872,7 @@ function formAppearance() {
     '</div>');
 }
 function formLangCurrency() {
+  sheetBackTo = formSettings;
   var l = lang();
   var langOpt = function (code, label) { return '<option value="' + code + '"' + (l === code ? ' selected' : '') + '>' + label + '</option>'; };
   var countryOpt = function (c) { return '<option value="' + c.code + '" data-cur="' + c.currency + '"' + (S.settings.country === c.code ? ' selected' : '') + '>' + esc(countryName(c)) + '</option>'; };
@@ -1866,12 +1885,14 @@ function formLangCurrency() {
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
 }
 function formSecurity() {
+  sheetBackTo = formSettings;
   openSheet(t('settings.menuSecurity'), backBtn() +
     (pinEnabled()
       ? '<div class="note">' + t('settings.pinEnabled') + '</div><div class="actions" style="margin-top:10px"><button type="button" class="btn" data-act="changePin">' + t('settings.changePin') + '</button><button type="button" class="btn danger" data-act="disablePin">' + t('settings.disablePin') + '</button></div>'
       : '<div class="note">' + t('settings.pinDisabledNote') + '</div><div class="actions" style="margin-top:10px"><button type="button" class="btn primary" data-act="setPin">' + t('settings.enablePin') + '</button></div>'));
 }
 function formNotifications() {
+  sheetBackTo = formSettings;
   var on = !!S.settings.dailyReminder;
   var hh = S.settings.reminderHour != null ? S.settings.reminderHour : 9;
   var mm = S.settings.reminderMinute != null ? S.settings.reminderMinute : 0;
@@ -1883,6 +1904,7 @@ function formNotifications() {
     '<div class="actions" style="margin-top:16px"><button type="button" class="btn primary" data-act="saveReminder">' + t('common.save') + '</button></div>');
 }
 function formBackup() {
+  sheetBackTo = formSettings;
   openSheet(t('settings.menuBackup'), backBtn() +
     '<div class="note">' + t('settings.backupNote') + '</div>' +
     '<div class="actions" style="margin-top:10px">' +
@@ -1891,6 +1913,7 @@ function formBackup() {
     '</div>');
 }
 function formAbout() {
+  sheetBackTo = formSettings;
   openSheet(t('settings.menuAbout'), backBtn() +
     '<div class="card stat" style="margin-top:4px;text-align:center">' +
     '<div class="k">' + t('settings.aboutTitle') + '</div>' +
@@ -1900,7 +1923,8 @@ function formAbout() {
     '</div>');
 }
 function formSetPin() {
-  openSheet(t('settings.setPinTitle'), '<form data-form="setpin">' +
+  sheetBackTo = formSecurity;
+  openSheet(t('settings.setPinTitle'), backBtn('settingsSecurity') + '<form data-form="setpin">' +
     field('pin1', t('pin.newPin'), 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off"') +
     field('pin2', t('pin.confirmPin'), 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off"') +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
@@ -2042,10 +2066,11 @@ var ACTS = {
     var key = b.dataset.key;
     if (key === 'suppliers' || key === 'customers') { ui.partyTab = key; nav('customers'); }
     else if (key === 'expense') { nav('cash'); ACTS.expense(); }
+    else if (key === 'settings') { ACTS.settings(); }
     else nav(key);
   },
   back: function () { history.back(); },
-  closeSheet: function () { closeSheet(); render(); },
+  closeSheet: function () { dismissSheet(); },
   add: function (b) { addProductToCart(+b.dataset.id); },
   scanBarcodeInto: function (b) {
     var target = document.getElementById(b.dataset.target);

@@ -54,6 +54,10 @@ body {
 #activateWrap .card { width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 12px; }
 #activateWrap input { width: 100%; }
 #activateWrap .err { color: #c0392b; font-size: 13px; min-height: 18px; }
+#lockWrap { position: fixed; inset: 0; z-index: 65; background: var(--bg); color: var(--fg); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#lockWrap .card { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+#lockWrap input { width: 100%; }
+#lockWrap .err { color: #c0392b; font-size: 13px; min-height: 18px; text-align: center; }
 #splash.hide { opacity: 0; pointer-events: none; }
 #splash b { font-size: 30px; font-weight: 700; animation: splashIn .6s ease both; }
 #splash span { font-size: 14px; opacity: .9; animation: splashIn .6s .12s ease both; }
@@ -153,6 +157,7 @@ nav.tabs { display: none; }
 <body>
 <div id="splash"><b dir="ltr" lang="en">Bello stock</b><span id="splashTag">محلك في مكان آمن</span></div>
 <div id="activateWrap" hidden></div>
+<div id="lockWrap" hidden></div>
 <div class="wrap">
   <header class="top" id="header"></header>
   <main id="main"></main>
@@ -168,9 +173,9 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.5.1';
+var APP_VERSION = '1.6.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
-var ui = { tab: 'home', q: '', pq: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice' };
+var ui = { tab: 'home', q: '', pq: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
 function applyLangAttrs() {
   var l = lang();
@@ -227,6 +232,24 @@ var STR = {
   'settings.importDone': { ar: 'تم استرجاع النسخة الاحتياطية', fr: 'Sauvegarde restaurée', en: 'Backup restored' },
   'settings.backupInvalid': { ar: 'هذا الملف ماشي نسخة احتياطية صحيحة لـ Bello stock', fr: 'Ce fichier n’est pas une sauvegarde Bello stock valide', en: 'This file is not a valid Bello stock backup' },
   'settings.backupFailed': { ar: 'فشل تصدير النسخة الاحتياطية', fr: 'Échec de l’exportation de la sauvegarde', en: 'Failed to export the backup' },
+  'settings.aboutTitle': { ar: 'حول التطبيق', fr: 'À propos', en: 'About' },
+  'settings.aboutText': { ar: 'Bello stock — محاسبة ونقطة بيع لأصحاب المحلات الصغيرة.', fr: 'Bello stock — comptabilité et point de vente pour les petits commerces.', en: 'Bello stock — accounting and point of sale for small shops.' },
+  'settings.securityTitle': { ar: 'الأمان', fr: 'Sécurité', en: 'Security' },
+  'settings.pinEnabled': { ar: 'قفل التطبيق بكود PIN مفعّل.', fr: 'Le verrouillage par code PIN est activé.', en: 'App lock with a PIN is enabled.' },
+  'settings.pinDisabledNote': { ar: 'فعّل قفلًا بكود PIN حتى لا يقدر أي واحد يفتح التطبيق غير أنت.', fr: 'Activez un verrouillage par code PIN pour qu’il n’y ait que vous qui puissiez ouvrir l’application.', en: 'Turn on a PIN lock so only you can open the app.' },
+  'settings.enablePin': { ar: 'تفعيل قفل بكود PIN', fr: 'Activer le verrouillage par PIN', en: 'Enable PIN lock' },
+  'settings.changePin': { ar: 'تغيير الكود', fr: 'Changer le code', en: 'Change PIN' },
+  'settings.disablePin': { ar: 'إلغاء القفل', fr: 'Désactiver', en: 'Disable lock' },
+  'settings.setPinTitle': { ar: 'تعيين كود PIN', fr: 'Définir le code PIN', en: 'Set a PIN' },
+  'pin.enterToOpen': { ar: 'أدخل كود PIN باش تفتح التطبيق.', fr: 'Entrez le code PIN pour ouvrir l’application.', en: 'Enter the PIN to open the app.' },
+  'pin.unlock': { ar: 'فتح', fr: 'Déverrouiller', en: 'Unlock' },
+  'pin.wrong': { ar: 'كود خاطئ', fr: 'Code incorrect', en: 'Wrong PIN' },
+  'pin.newPin': { ar: 'كود PIN جديد (4 أرقام أو أكثر)', fr: 'Nouveau code PIN (4 chiffres ou plus)', en: 'New PIN (4+ digits)' },
+  'pin.confirmPin': { ar: 'أعد كتابة الكود', fr: 'Confirmez le code', en: 'Confirm the PIN' },
+  'pin.invalid': { ar: 'الكود لازم يكون أرقام فقط (4 إلى 8)', fr: 'Le code doit être composé de 4 à 8 chiffres', en: 'The PIN must be 4 to 8 digits' },
+  'pin.mismatch': { ar: 'الكودان ماشي متشابهين', fr: 'Les deux codes ne correspondent pas', en: 'The two codes don’t match' },
+  'pin.saved': { ar: 'تم حفظ كود القفل', fr: 'Code PIN enregistré', en: 'PIN saved' },
+  'pin.disabled': { ar: 'تم إلغاء قفل PIN', fr: 'Verrouillage désactivé', en: 'PIN lock disabled' },
   'titles.sale': { ar: 'بيع', fr: 'Vente', en: 'Sale' },
   'titles.products': { ar: 'المخزون والمنتجات', fr: 'Stock et produits', en: 'Stock and products' },
   'titles.customers': { ar: 'العملاء والموردون', fr: 'Clients et fournisseurs', en: 'Customers and suppliers' },
@@ -263,6 +286,7 @@ var STR = {
   'sale.beforeTax': { ar: 'قبل الضريبة', fr: 'Avant taxe', en: 'Before tax' },
   'sale.tax': { ar: 'الضريبة', fr: 'Taxe', en: 'Tax' },
   'sale.total': { ar: 'المجموع', fr: 'Total', en: 'Total' },
+  'sale.discount': { ar: 'الخصم', fr: 'Remise', en: 'Discount' },
   'sale.clear': { ar: 'إفراغ السلة', fr: 'Vider le panier', en: 'Clear cart' },
   'sale.saveSale': { ar: 'حفظ البيع', fr: 'Enregistrer la vente', en: 'Save sale' },
   'sale.emptyCartErr': { ar: 'السلة فارغة', fr: 'Le panier est vide', en: 'The cart is empty' },
@@ -312,6 +336,7 @@ var STR = {
   'receipt.stampDuty': { ar: 'رسم الطابع', fr: 'Timbre', en: 'Stamp duty' },
   'receipt.centime': { ar: 'سنتيم', fr: 'centimes', en: 'cents' },
   'receipt.signatureBox': { ar: 'ختم وتوقيع البائع', fr: 'Cachet et signature du vendeur', en: 'Seller stamp and signature' },
+  'receipt.discount': { ar: 'الخصم', fr: 'Remise', en: 'Discount' },
   'products.searchPh': { ar: 'ابحث في المنتجات', fr: 'Rechercher un produit', en: 'Search products' },
   'products.add': { ar: '+ منتج', fr: '+ Produit', en: '+ Product' },
   'products.title': { ar: 'المنتجات والمخزون', fr: 'Produits et stock', en: 'Products and stock' },
@@ -382,6 +407,7 @@ var STR = {
   'fund.manual_out': { ar: 'سحب', fr: 'Retrait', en: 'Withdrawal' },
   'fund.purchase': { ar: 'شراء', fr: 'Achat', en: 'Purchase' },
   'fund.supplier_payment': { ar: 'دفعة مورد', fr: 'Paiement fournisseur', en: 'Supplier payment' },
+  'fund.refund': { ar: 'إرجاع', fr: 'Remboursement', en: 'Refund' },
   'reports.today': { ar: 'اليوم', fr: 'Aujourd’hui', en: 'Today' },
   'reports.salesCount': { ar: 'المبيعات', fr: 'Ventes', en: 'Sales' },
   'reports.invoice': { ar: 'فاتورة', fr: 'facture(s)', en: 'invoice(s)' },
@@ -395,6 +421,19 @@ var STR = {
   'reports.resetDemo': { ar: 'مسح كل البيانات', fr: 'Effacer toutes les données', en: 'Clear all data' },
   'reports.resetDone': { ar: 'تم مسح البيانات', fr: 'Données effacées', en: 'Data cleared' },
   'reports.resetConfirm': { ar: 'هذا يمسح كل المنتجات، الفواتير، الزبائن والموردين نهائيًا. متأكد؟', fr: 'Cela efface définitivement tous les produits, factures, clients et fournisseurs. Confirmer ?', en: 'This permanently erases all products, invoices, customers and suppliers. Are you sure?' },
+  'returns.title': { ar: 'إرجاع', fr: 'Retour', en: 'Return' },
+  'returns.button': { ar: 'إرجاع', fr: 'Retour', en: 'Return' },
+  'returns.available': { ar: 'الكمية المتاحة للإرجاع', fr: 'Quantité disponible pour le retour', en: 'Quantity available to return' },
+  'returns.confirm': { ar: 'تأكيد الإرجاع', fr: 'Confirmer le retour', en: 'Confirm return' },
+  'returns.nothingLeft': { ar: 'لا يوجد شيء في هذه الفاتورة يمكن إرجاعه', fr: 'Rien dans cette facture ne peut être retourné', en: 'Nothing in this invoice can be returned' },
+  'returns.enterQty': { ar: 'أدخل كمية للإرجاع', fr: 'Entrez une quantité à retourner', en: 'Enter a quantity to return' },
+  'returns.done': { ar: 'تم تسجيل الإرجاع', fr: 'Retour enregistré', en: 'Return recorded' },
+  'returns.noteFor': { ar: 'إرجاع فاتورة رقم', fr: 'Retour de la facture n°', en: 'Return for invoice #' },
+  'returns.recentSales': { ar: 'آخر المبيعات', fr: 'Ventes récentes', en: 'Recent sales' },
+  'eod.title': { ar: 'تقرير نهاية اليوم', fr: 'Rapport de fin de journée', en: 'End-of-day report' },
+  'eod.button': { ar: 'تقرير نهاية اليوم', fr: 'Rapport de fin de journée', en: 'End-of-day report' },
+  'alerts.lowStock': { ar: 'عندك {n} منتج تحت الحد الأدنى — اضغط للمراجعة', fr: '{n} produit(s) sous le seuil minimum — touchez pour voir', en: '{n} product(s) below the minimum — tap to review' },
+  'alerts.overdueDebt': { ar: 'عندك {n} زبون عليه دين قديم (+15 يوم) — اضغط للمراجعة', fr: '{n} client(s) avec une dette ancienne (+15 jours) — touchez pour voir', en: '{n} customer(s) with old debt (15+ days) — tap to review' },
   'form.productNew': { ar: 'منتج جديد', fr: 'Nouveau produit', en: 'New product' },
   'form.name': { ar: 'الاسم', fr: 'Nom', en: 'Name' },
   'form.sellPrice': { ar: 'سعر البيع', fr: 'Prix de vente', en: 'Sale price' },
@@ -433,6 +472,7 @@ var STR = {
   'barcode.installing': { ar: 'جاري تجهيز الماسح لأول مرة، دقيقة...', fr: 'Préparation du scanner (première fois)...', en: 'Preparing the scanner for the first time...' },
   'sale.scanBtn': { ar: '📷 مسح كود بار', fr: '📷 Scanner un code-barres', en: '📷 Scan a barcode' },
   'sale.barcodeNotFound': { ar: 'ماكاين منتج مسجل بهاذ الكود بار', fr: 'Aucun produit enregistré avec ce code-barres', en: 'No product registered with this barcode' },
+  'form.byWeight': { ar: 'يُباع بالوزن (كغ) — الكمية تدخل كرقم عشري فالسلة', fr: 'Vendu au poids (kg) — la quantité se saisit en décimal dans le panier', en: 'Sold by weight (kg) — quantity is entered as a decimal in the cart' },
   'form.expenseRecorded': { ar: 'تم تسجيل المصروف', fr: 'Dépense enregistrée', en: 'Expense recorded' },
   'form.settingsSaved': { ar: 'تم حفظ الإعدادات', fr: 'Paramètres enregistrés', en: 'Settings saved' },
   'cat.rent': { ar: 'كراء', fr: 'Loyer', en: 'Rent' },
@@ -703,6 +743,17 @@ function calcLine(price, qtyMilli, taxBp, include, discount) {
   else { net = gross; tax = divRound(gross * taxBp, 10000); }
   return { net: net, tax: tax, total: net + tax };
 }
+/* invoice-level discount (percentage or flat amount), applied as a deduction from the
+   post-tax grand total rather than redistributed across per-line taxed amounts - simpler
+   to reason about and to show on a receipt. Clamped so it can never exceed the total. */
+function computeDiscount(base, type, value) {
+  var v = parseFloat(String(value == null ? '' : value).replace(',', '.'));
+  if (!isFinite(v) || v <= 0 || !(base > 0)) return 0;
+  var amt = type === 'pct' ? divRound(base * Math.round(v * 100), 10000) : toCents(v);
+  if (amt < 0) amt = 0;
+  if (amt > base) amt = base;
+  return amt;
+}
 
 /* ---------- state ---------- */
 var KEY = 'bello-stock-demo-v1';
@@ -719,7 +770,7 @@ function seed() {
     products: [],
     customers: [],
     suppliers: [],
-    invoices: [], stock: [], ledger: [], fund: [], expenses: []
+    invoices: [], stock: [], ledger: [], fund: [], expenses: [], returns: []
   };
   return st;
 }
@@ -731,6 +782,7 @@ function normalizeState(o) {
   if (!Array.isArray(o.ledger)) o.ledger = [];
   if (!Array.isArray(o.fund)) o.fund = [];
   if (!Array.isArray(o.expenses)) o.expenses = [];
+  if (!Array.isArray(o.returns)) o.returns = [];
   if (!o.seq) o.seq = { id: 0, inv: 0 };
   if (!o.settings) o.settings = { includeTax: true, shop: '' };
   if (!o.settings.lang) o.settings.lang = 'ar';
@@ -844,6 +896,26 @@ function isActivated() {
 function setLicense(phone, code) {
   try { localStorage.setItem(LICENSE_KEY, JSON.stringify({ phone: phone, code: code, activatedAt: Date.now() })); } catch (e) {}
 }
+/* ---------- PIN lock: separate from the activation code above. Activation ties the app to
+   one phone/device (so it can't be copied to another shop); this PIN is just a screen-lock
+   so a stranger picking up the phone can't open the shop's data. Purely local, no server. ---------- */
+var PIN_KEY = 'bello_stock_pin_v1';
+function getPin() { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }
+function setPin(pin) { try { if (pin) localStorage.setItem(PIN_KEY, pin); else localStorage.removeItem(PIN_KEY); } catch (e) {} }
+function pinEnabled() { return !!getPin(); }
+function renderLockScreen() {
+  var wrap = document.getElementById('lockWrap');
+  if (!wrap) return;
+  wrap.hidden = false;
+  wrap.innerHTML = '<form class="card" data-form="unlock" dir="' + (lang() === 'ar' ? 'rtl' : 'ltr') + '">' +
+    '<div style="text-align:center;margin-bottom:4px"><b style="font-size:22px" dir="ltr" lang="en">Bello stock</b></div>' +
+    '<div style="text-align:center;font-size:13px">' + t('pin.enterToOpen') + '</div>' +
+    '<input name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" required style="text-align:center;letter-spacing:6px;font-size:20px">' +
+    '<div class="err" id="pinErr"></div>' +
+    '<button type="submit" class="btn primary">' + t('pin.unlock') + '</button></form>';
+  var f = wrap.querySelector('input'); if (f) setTimeout(function () { f.focus(); }, 60);
+}
+function hideLockScreen() { var wrap = document.getElementById('lockWrap'); if (wrap) wrap.hidden = true; }
 function renderActivateScreen() {
   var wrap = document.getElementById('activateWrap');
   wrap.hidden = false;
@@ -914,13 +986,15 @@ function createSale(o) {
   if (!lines.length) throw new Error(t('sale.emptyCartErr'));
   var sub = 0, tax = 0;
   lines.forEach(function (l) { sub += l.net; tax += l.tax; });
-  var total = sub + tax, paid = o.paid;
+  var grossTotal = sub + tax;
+  var discountAmount = computeDiscount(grossTotal, o.discountType, o.discountValue);
+  var total = grossTotal - discountAmount, paid = o.paid;
   if (o.method === 'credit') {
     if (!o.customerId) throw new Error(t('sale.chooseCustomerErr'));
     if (paid < 0 || paid > total) throw new Error(t('sale.paidAmountErr'));
   } else paid = total;
   var ts = Date.now(), id = nid(), number = ++S.seq.inv;
-  var inv = { id: id, number: number, customerId: o.customerId || null, ts: ts, method: o.method, docType: o.docType || 'receipt', subtotal: sub, tax: tax, total: total, paid: paid, lines: lines };
+  var inv = { id: id, number: number, customerId: o.customerId || null, ts: ts, method: o.method, docType: o.docType || 'receipt', subtotal: sub, tax: tax, grossTotal: grossTotal, discountType: discountAmount ? o.discountType : null, discountValue: discountAmount ? o.discountValue : '', discountAmount: discountAmount, total: total, paid: paid, lines: lines };
   S.invoices.push(inv);
   lines.forEach(function (l) { S.stock.push({ pid: l.pid, qty: -l.qty, kind: 'sale', doc: id, ts: ts }); });
   if (o.method === 'credit') {
@@ -930,6 +1004,39 @@ function createSale(o) {
   if (paid > 0) S.fund.push({ ts: ts, kind: 'sale', method: o.method === 'credit' ? 'cash' : o.method, amount: paid, doc: id, note: t('receipt.invoiceNo') + ' ' + number });
   save();
   return inv;
+}
+/* ---------- returns: partial or full refund of a past sale. Restocks the returned qty and
+   credits either the customer's ledger (if the original sale was on credit) or the cash fund
+   (as a negative 'refund' entry) depending on how that sale was paid. Each line remembers how
+   much of it has already been returned, so the same invoice can't be over-returned. ---------- */
+function maxReturnable(l) { return l.qty - (l.returned || 0); }
+function returnInvoiceLines(invId, qtyByIdx) {
+  var inv = invById(invId); if (!inv) throw new Error(t('returns.nothingLeft'));
+  var ts = Date.now(), refund = 0, any = false;
+  Object.keys(qtyByIdx).forEach(function (idxStr) {
+    var idx = +idxStr, l = inv.lines[idx]; if (!l) return;
+    var qty = qtyByIdx[idxStr], maxQ = maxReturnable(l);
+    if (!(qty > 0)) return;
+    if (qty > maxQ) qty = maxQ;
+    if (!(qty > 0)) return;
+    any = true;
+    l.returned = (l.returned || 0) + qty;
+    var amt = l.qty ? divRound(l.total * qty, l.qty) : 0;
+    refund += amt;
+    S.stock.push({ pid: l.pid, qty: qty, kind: 'return', doc: invId, ts: ts });
+  });
+  if (!any) throw new Error(t('returns.enterQty'));
+  if (refund > 0) {
+    if (inv.method === 'credit' && inv.customerId) {
+      S.ledger.push({ cid: inv.customerId, ts: ts, kind: 'return', amount: -refund, doc: invId, note: t('returns.noteFor') + ' ' + inv.number });
+    } else {
+      S.fund.push({ ts: ts, kind: 'refund', method: inv.method === 'credit' ? 'cash' : inv.method, amount: -refund, doc: invId, note: t('returns.noteFor') + ' ' + inv.number });
+    }
+  }
+  if (!Array.isArray(S.returns)) S.returns = [];
+  S.returns.push({ id: nid(), invId: invId, ts: ts, amount: refund });
+  save();
+  return refund;
 }
 function recordCustomerPayment(cid, amount, method) {
   if (amount <= 0) throw new Error(t('form.validAmount'));
@@ -1006,6 +1113,11 @@ function handleHardwareBack() {
 }
 if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.App) {
   Capacitor.Plugins.App.addListener('backButton', handleHardwareBack);
+  /* re-arm the PIN lock every time the app comes back to the foreground (switching apps,
+     turning the screen off and on), not just on a cold start */
+  Capacitor.Plugins.App.addListener('appStateChange', function (state) {
+    if (state && state.isActive && pinEnabled() && isActivated()) renderLockScreen();
+  });
 }
 
 function renderHeader() {
@@ -1017,6 +1129,28 @@ function renderHeader() {
   }
   syncBrand();
 }
+/* customers whose debt hasn't moved in a while - a simple, honest "overdue" rule since there's
+   no due-date field on a credit sale: their balance is positive and their last ledger entry is
+   older than the cutoff */
+function overdueCustomers(days) {
+  days = days || 15;
+  var cutoff = Date.now() - days * 86400000;
+  return S.customers.filter(function (c) {
+    var b = balanceOf(c.id); if (!(b > 0)) return false;
+    var last = 0; S.ledger.forEach(function (x) { if (x.cid === c.id && x.ts > last) last = x.ts; });
+    return last && last < cutoff;
+  });
+}
+function alertsBanner() {
+  var low = S.products.filter(function (p) { return stockOf(p.id) <= p.min * 1000; });
+  var overdue = overdueCustomers(15);
+  if (!low.length && !overdue.length) return '';
+  var row = function (key, cls, txt) { return '<button type="button" class="row" data-act="home" data-key="' + key + '" style="width:100%;border:0;background:none;text-align:start"><div class="grow"><div class="name ' + cls + '">' + txt + '</div></div></button>'; };
+  var parts = [];
+  if (low.length) parts.push(row('products', 'warn', '⚠ ' + t('alerts.lowStock').replace('{n}', low.length)));
+  if (overdue.length) parts.push(row('customers', 'bad', '⏰ ' + t('alerts.overdueDebt').replace('{n}', overdue.length)));
+  return '<div class="card" style="margin-top:10px">' + parts.join('') + '</div>';
+}
 function tabHome() {
   var items = [
     ['sale', 'home.sale', 'sale'], ['products', 'home.products', 'products'],
@@ -1024,6 +1158,7 @@ function tabHome() {
     ['expense', 'home.expense', 'expense'], ['cash', 'home.cash', 'cash'], ['reports', 'home.reports', 'reports']
   ];
   return '<h2 class="sec" style="margin-top:4px">' + t('home.title') + '</h2>' +
+    alertsBanner() +
     '<div class="hgrid">' + items.map(function (it) {
       return '<button type="button" class="hcard" data-act="home" data-key="' + it[0] + '"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[it[2]] + '</svg></span><span class="lbl">' + t(it[1]) + '</span></button>';
     }).join('') + '</div>';
@@ -1072,9 +1207,12 @@ function cartInto() {
   lines.forEach(function (l) { sub += l.net; tax += l.tax; });
   var total = sub + tax;
   var html = '<div class="card">' + lines.map(function (l, i) {
-    var q = ui.cart[i].qty, over = q * 1000 > stockOf(l.pid);
+    var q = ui.cart[i].qty, p = prod(l.pid), over = q * 1000 > stockOf(l.pid);
+    var qtyCtrl = (p && p.byWeight)
+      ? '<input type="number" inputmode="decimal" class="num" data-qtyinput data-i="' + i + '" min="0.001" step="0.001" value="' + q + '" style="width:84px;text-align:center">'
+      : '<div class="stepper"><button type="button" data-act="dec" data-i="' + i + '" aria-label="' + t('sale.dec') + '">&minus;</button><span class="q num">' + q + '</span><button type="button" data-act="inc" data-i="' + i + '" aria-label="' + t('sale.inc') + '">+</button></div>';
     return '<div class="row"><div class="grow"><div class="name">' + esc(l.name) + '</div><div class="sub">' + m(l.price) + ' ' + t('sale.perUnit') + (over ? ' · <span class="warn">' + t('sale.overStock') + '</span>' : '') + '</div></div>' +
-      '<div class="stepper"><button type="button" data-act="dec" data-i="' + i + '" aria-label="' + t('sale.dec') + '">&minus;</button><span class="q num">' + q + '</span><button type="button" data-act="inc" data-i="' + i + '" aria-label="' + t('sale.inc') + '">+</button></div>' +
+      qtyCtrl +
       '<div class="end" style="min-width:76px"><b>' + m(l.total) + '</b></div></div>';
   }).join('') + '</div>';
   html += '<div class="card" style="margin-top:10px"><div style="padding:12px 14px">' +
@@ -1087,8 +1225,18 @@ function cartInto() {
   if (ui.method === 'credit') {
     html += '<label class="f" for="paid">' + t('sale.paidNow') + ' (' + curSuffix() + ')</label><input id="paid" type="number" inputmode="decimal" min="0" step="0.01" value="' + esc(ui.paid) + '">';
   }
+  html += '<label class="f">' + t('sale.discount') + '</label><div style="display:flex;gap:8px">' +
+    '<div class="seg" role="group" aria-label="' + t('sale.discount') + '" style="flex:0 0 120px;grid-template-columns:1fr 1fr">' +
+    '<button type="button" data-act="discType" data-dt="amount" aria-pressed="' + (ui.discountType !== 'pct') + '">' + curSuffix() + '</button>' +
+    '<button type="button" data-act="discType" data-dt="pct" aria-pressed="' + (ui.discountType === 'pct') + '">%</button></div>' +
+    '<input id="discVal" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0" value="' + esc(ui.discountValue || '') + '" style="flex:1">' +
+    '</div>';
+  var grossTotal = sub + tax;
+  var discAmt = computeDiscount(grossTotal, ui.discountType, ui.discountValue);
+  var netTotal = grossTotal - discAmt;
   html += '</div>' + (tax ? '<div class="row"><span class="grow muted">' + t('sale.beforeTax') + '</span>' + m(sub) + '</div><div class="row"><span class="grow muted">' + t('sale.tax') + '</span>' + m(tax) + '</div>' : '') +
-    '<div class="totalbar"><span class="muted">' + t('sale.total') + '</span><span class="big">' + m(total) + '</span></div></div>' +
+    (discAmt ? '<div class="row"><span class="grow muted">' + t('sale.discount') + '</span><span class="bad">&minus;' + m(discAmt) + '</span></div>' : '') +
+    '<div class="totalbar"><span class="muted">' + t('sale.total') + '</span><span class="big">' + m(netTotal) + '</span></div></div>' +
     '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="clear">' + t('sale.clear') + '</button><button type="button" class="btn primary" data-act="save" style="flex:2">' + t('sale.saveSale') + '</button></div>';
   el.innerHTML = html;
 }
@@ -1100,8 +1248,9 @@ function receiptText(inv) {
   if (S.settings.address) header.push(S.settings.address);
   var cur = curSuffix();
   var lines = inv.lines.map(function (l) { return l.name + '  ' + iso(qtyTxt(l.qty)) + ' × ' + iso(fmtNum(l.price)) + ' ' + cur + ' = ' + iso(fmtNum(l.total)) + ' ' + cur; }).join('\n');
+  var totalsTxt = inv.discountAmount ? (t('sale.total') + ': ' + iso(fmtNum(inv.grossTotal)) + ' ' + cur + '\n' + t('receipt.discount') + ': -' + iso(fmtNum(inv.discountAmount)) + ' ' + cur + '\n' + t('receipt.netToPay') + ': ' + iso(fmtNum(inv.total)) + ' ' + cur) : (t('sale.total') + ': ' + iso(fmtNum(inv.total)) + ' ' + cur);
   return header.join('\n') + '\n' + iso(dt(inv.ts)) + ' - ' + t('receipt.invoiceNo') + ' ' + iso(String(inv.number)) + (c ? '\n' + t('receipt.customer') + ': ' + c.name : '') +
-    '\n--------------------\n' + lines + '\n--------------------\n' + t('sale.total') + ': ' + iso(fmtNum(inv.total)) + ' ' + cur + '\n' + t('sale.payMethod') + ': ' + methodLabel(inv.method) +
+    '\n--------------------\n' + lines + '\n--------------------\n' + totalsTxt + '\n' + t('sale.payMethod') + ': ' + methodLabel(inv.method) +
     (inv.method === 'credit' ? '\n' + t('receipt.paidAmount') + ': ' + iso(fmtNum(inv.paid)) + ' ' + cur + '\n' + t('receipt.remaining') + ': ' + iso(fmtNum(inv.total - inv.paid)) + ' ' + cur : '') + '\n' + t('receipt.thanks');
 }
 function officialText(inv) {
@@ -1119,12 +1268,14 @@ function officialText(inv) {
     var tvaTxt = l.taxBp ? ((l.taxBp / 100) + '%') : (t('receipt.exempt') + ' 0%');
     return l.name + '  ' + iso(qtyTxt(l.qty)) + ' × ' + iso(fmtNum(unitHt)) + ' ' + cur + ' (' + tvaTxt + ') = ' + iso(fmtNum(l.total)) + ' ' + cur;
   }).join('\n');
+  var gross = inv.grossTotal != null ? inv.grossTotal : inv.total;
   return header.join('\n') + '\n\n' + docHeading(inv.docType, iso(String(inv.number))) + '\n' + iso(dt(inv.ts)) +
     '\n' + t('receipt.client') + ': ' + (c ? c.name : t('receipt.walkIn')) +
     '\n--------------------\n' + lines + '\n--------------------\n' +
     t('receipt.totalHT') + ': ' + iso(fmtNum(inv.subtotal)) + ' ' + cur + '\n' +
     t('receipt.totalTVA') + ': ' + iso(fmtNum(inv.tax)) + ' ' + cur + '\n' +
-    t('receipt.totalTTC') + ': ' + iso(fmtNum(inv.total)) + ' ' + cur + '\n' +
+    t('receipt.totalTTC') + ': ' + iso(fmtNum(gross)) + ' ' + cur + '\n' +
+    (inv.discountAmount ? t('receipt.discount') + ': -' + iso(fmtNum(inv.discountAmount)) + ' ' + cur + '\n' : '') +
     t('receipt.stampDuty') + ': ' + iso(fmtNum(stampDuty(inv))) + ' ' + cur + '\n' +
     t('receipt.netToPay') + ': ' + iso(fmtNum(inv.total + stampDuty(inv))) + ' ' + cur + '\n' +
     t('sale.payMethod') + ': ' + methodLabel(inv.method) +
@@ -1151,6 +1302,7 @@ function receiptPrintHtml(inv) {
     '<th style="' + th + '">' + t('receipt.colItem') + '</th><th style="' + th + '">' + t('receipt.colQty') + '</th><th style="' + th + '">' + t('receipt.colUnit') + '</th><th style="' + th + '">' + t('receipt.colTotal') + '</th>' +
     '</tr></thead><tbody>' + rows + '</tbody></table><hr>' +
     (inv.tax ? row(t('sale.beforeTax'), '<bdi dir="ltr">' + fmtNum(inv.subtotal) + '</bdi> ' + curSuffix()) + row(t('sale.tax'), '<bdi dir="ltr">' + fmtNum(inv.tax) + '</bdi> ' + curSuffix()) : '') +
+    (inv.discountAmount ? row(t('sale.discount'), '-<bdi dir="ltr">' + fmtNum(inv.discountAmount) + '</bdi> ' + curSuffix()) : '') +
     '<b>' + row(t('sale.total'), '<bdi dir="ltr">' + fmtNum(inv.total) + '</bdi> ' + curSuffix()) + '</b>' + row(t('sale.payMethod'), methodLabel(inv.method)) +
     (inv.method === 'credit' ? row(t('receipt.paidAmount'), '<bdi dir="ltr">' + fmtNum(inv.paid) + '</bdi> ' + curSuffix()) + row(t('receipt.remaining'), '<bdi dir="ltr">' + fmtNum(inv.total - inv.paid) + '</bdi> ' + curSuffix()) : '') +
     '<hr><div style="text-align:center">' + t('receipt.thanks') + '</div></div>';
@@ -1212,6 +1364,7 @@ function officialPrintHtml(inv, maxWidth) {
     '<table style="border:1px solid #999;border-collapse:collapse;font-size:12px;min-width:170px">' +
     totalsRow(t('receipt.totalHT'), '<bdi dir="ltr">' + fmtNum(inv.subtotal) + '</bdi> ' + curSuffix()) +
     totalsRow(t('receipt.totalTVA'), '<bdi dir="ltr">' + fmtNum(inv.tax) + '</bdi> ' + curSuffix()) +
+    (inv.discountAmount ? totalsRow(t('sale.discount'), '-<bdi dir="ltr">' + fmtNum(inv.discountAmount) + '</bdi> ' + curSuffix()) : '') +
     totalsRow(t('receipt.stampDuty'), '<bdi dir="ltr">' + fmtNum(stamp) + '</bdi> ' + curSuffix()) +
     totalsRow(t('receipt.netToPay'), '<bdi dir="ltr">' + fmtNum(netToPay) + '</bdi> ' + curSuffix(), true) +
     '</table></div>' +
@@ -1406,6 +1559,7 @@ function showReceipt(inv) {
           '<td style="padding:3px 4px;text-align:center"><bdi dir="ltr" class="num">' + fmtNum(l.total) + '</bdi> ' + curSuffix() + '</td></tr>';
       }).join('') + '</tbody></table><hr>' +
       (inv.tax ? '<div class="l"><span>' + t('sale.beforeTax') + '</span><span>' + m(inv.subtotal) + '</span></div><div class="l"><span>' + t('sale.tax') + '</span><span>' + m(inv.tax) + '</span></div>' : '') +
+      (inv.discountAmount ? '<div class="l"><span>' + t('sale.discount') + '</span><span class="bad">&minus;' + m(inv.discountAmount) + '</span></div>' : '') +
       '<div class="l"><b>' + t('sale.total') + '</b><b>' + m(inv.total) + '</b></div><div class="l"><span>' + t('sale.payMethod') + '</span><span>' + methodLabel(inv.method) + '</span></div>' +
       (inv.method === 'credit' ? '<div class="l"><span>' + t('receipt.paidAmount') + '</span><span>' + m(inv.paid) + '</span></div><div class="l"><span>' + t('receipt.remainingOnCustomer') + '</span><span>' + m(inv.total - inv.paid) + '</span></div>' : '') +
       '<hr><div class="c">' + t('receipt.thanks') + '</div>';
@@ -1413,6 +1567,7 @@ function showReceipt(inv) {
   var h = '<div class="paper" dir="' + (lang() === 'ar' ? 'rtl' : 'ltr') + '">' + paperBody + '</div>' +
     '<div class="note">' + t('receipt.printNote') + '</div>' +
     '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="shareChooser" data-id="' + inv.id + '">↗ ' + t('receipt.share') + '</button><button type="button" class="btn" data-act="printReceipt" data-id="' + inv.id + '">🖶 ' + t('receipt.print') + '</button></div>' +
+    '<div class="actions" style="margin-top:8px"><button type="button" class="btn" data-act="openReturn" data-id="' + inv.id + '">↩ ' + t('returns.button') + '</button></div>' +
     '<div class="actions" style="margin-top:8px"><button type="button" class="btn primary" data-act="closeSheet">' + t('receipt.newSale') + '</button></div>';
   openSheet(t('receipt.savedTitle'), h);
 }
@@ -1513,6 +1668,29 @@ function tabCash() {
     '<div class="note">' + t('cash.note') + '</div>';
 }
 
+function endOfDayText() {
+  var t0 = startOfToday(), sales = 0, n = 0, profit = 0, exp = 0;
+  S.invoices.forEach(function (i) {
+    if (i.ts < t0) return; n++; sales += i.total;
+    i.lines.forEach(function (l) { profit += l.net - divRound(l.cost * l.qty, 1000); });
+  });
+  S.expenses.forEach(function (e) { if (e.ts >= t0) exp += e.amount; });
+  var low = S.products.filter(function (p) { return stockOf(p.id) <= p.min * 1000; });
+  var owed = 0; S.customers.forEach(function (c) { var b = balanceOf(c.id); if (b > 0) owed += b; });
+  var cur = curSuffix();
+  var lines = [
+    t('eod.title') + (S.settings.shop ? ' - ' + S.settings.shop : ''),
+    iso(dt(Date.now())),
+    '',
+    t('reports.salesCount') + ': ' + n + ' (' + iso(fmtNum(sales)) + ' ' + cur + ')',
+    t('reports.profit') + ': ' + iso(fmtNum(profit)) + ' ' + cur,
+    t('reports.expenses') + ': ' + iso(fmtNum(exp)) + ' ' + cur,
+    t('cash.title') + ': ' + iso(fmtNum(fundBalance())) + ' ' + cur,
+    t('reports.customerDebt') + ': ' + iso(fmtNum(owed)) + ' ' + cur,
+    t('reports.lowStock') + ': ' + low.length
+  ];
+  return lines.join('\n');
+}
 /* --- reports --- */
 function tabReports() {
   var t0 = startOfToday(), sales = 0, profit = 0, n = 0, exp = 0;
@@ -1524,12 +1702,18 @@ function tabReports() {
   var low = S.products.filter(function (p) { return stockOf(p.id) <= p.min * 1000; });
   var owed = 0; S.customers.forEach(function (c) { var b = balanceOf(c.id); if (b > 0) owed += b; });
   var card = function (k, v) { return '<div class="card stat"><div class="k">' + k + '</div><div class="v">' + v + '</div></div>'; };
+  var recentInv = S.invoices.slice().sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20);
   return '<h2 class="sec" style="margin-top:4px">' + t('reports.today') + '</h2><div class="grid2">' + card(t('reports.salesCount') + ' (' + n + ' ' + t('reports.invoice') + ')', m(sales)) + card(t('reports.profit'), m(profit)) + card(t('reports.expenses'), m(exp)) + card(t('reports.customerDebt'), m(owed)) + '</div>' +
     '<h2 class="sec">' + t('reports.lowStock') + '</h2><div class="card">' + (low.length ? low.map(function (p) {
       return '<div class="row"><div class="grow name">' + esc(p.name) + '</div><span class="chip warn">' + qtyTxt(stockOf(p.id)) + ' ' + t('reports.of') + ' ' + p.min + '</span></div>';
     }).join('') : '<div class="empty">' + t('reports.allAboveMin') + '</div>') + '</div>' +
     '<div class="note">' + t('reports.note') + '</div>' +
-    '<div class="actions" style="margin-top:16px"><button type="button" class="btn danger" data-act="reset">' + t('reports.resetDemo') + '</button></div>';
+    '<h2 class="sec">' + t('returns.recentSales') + '</h2><div class="card">' + (recentInv.length ? recentInv.map(function (i) {
+      var c = i.customerId ? cust(i.customerId) : null;
+      return '<div class="row"><div class="grow"><div class="name">' + t('receipt.invoiceNo') + ' ' + i.number + (c ? ' · ' + esc(c.name) : '') + '</div><div class="sub num">' + dt(i.ts) + '</div></div><div class="end"><b>' + m(i.total) + '</b></div>' +
+        '<button type="button" class="btn small icon" data-act="openReturn" data-id="' + i.id + '" aria-label="' + t('returns.button') + '" title="' + t('returns.button') + '">↩</button></div>';
+    }).join('') : '<div class="empty">' + t('party.noMoves') + '</div>') + '</div>' +
+    '<div class="actions" style="margin-top:16px"><button type="button" class="btn" data-act="endOfDay">📤 ' + t('eod.button') + '</button><button type="button" class="btn danger" data-act="reset">' + t('reports.resetDemo') + '</button></div>';
 }
 
 /* ---------- forms in sheets ---------- */
@@ -1543,8 +1727,9 @@ function formProduct() {
   openSheet(t('form.productNew'), '<form data-form="product">' + field('name', t('form.name'), 'type="text" required autocomplete="off"') +
     '<div class="grid2"><div>' + field('price', t('form.sellPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" required') + '</div><div>' + field('cost', t('form.costPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" value="0"') + '</div>' +
     '<div>' + field('tax', t('form.taxPct'), 'type="number" inputmode="decimal" min="0" max="100" step="0.01" value="0"') + '</div><div>' + field('min', t('form.minAlert'), 'type="number" inputmode="numeric" min="0" step="1" value="0"') + '</div></div>' +
-    field('open', t('form.currentStock'), 'type="number" inputmode="numeric" min="0" step="1" value="0"') +
+    field('open', t('form.currentStock'), 'type="number" inputmode="decimal" min="0" step="0.01" value="0"') +
     barcodeFieldHtml('') +
+    '<label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="byWeight" name="byWeight" style="width:auto;min-height:auto"> ' + t('form.byWeight') + '</label>' +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('form.saveProduct') + '</button></div></form>');
 }
 function formEditProduct(p) {
@@ -1552,6 +1737,7 @@ function formEditProduct(p) {
     '<div class="grid2"><div>' + field('price', t('form.sellPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" required value="' + (p.price / 100) + '"') + '</div><div>' + field('cost', t('form.costPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" value="' + (p.cost / 100) + '"') + '</div>' +
     '<div>' + field('tax', t('form.taxPct'), 'type="number" inputmode="decimal" min="0" max="100" step="0.01" value="' + (p.taxBp / 100) + '"') + '</div><div>' + field('min', t('form.minAlert'), 'type="number" inputmode="numeric" min="0" step="1" value="' + p.min + '"') + '</div></div>' +
     barcodeFieldHtml(p.barcode) +
+    '<label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="byWeight" name="byWeight" style="width:auto;min-height:auto"' + (p.byWeight ? ' checked' : '') + '> ' + t('form.byWeight') + '</label>' +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
 }
 function formCustomer() {
@@ -1580,7 +1766,14 @@ function formSettings() {
   var langOpt = function (code, label) { return '<option value="' + code + '"' + (l === code ? ' selected' : '') + '>' + label + '</option>'; };
   var countryOpt = function (c) { return '<option value="' + c.code + '" data-cur="' + c.currency + '"' + (S.settings.country === c.code ? ' selected' : '') + '>' + esc(countryName(c)) + '</option>'; };
   var curOpt = function (code) { return '<option value="' + code + '"' + (S.settings.currency === code ? ' selected' : '') + '>' + esc(currencyName(code) + ' ' + currencySymbolFor(code)) + '</option>'; };
-  openSheet(t('settings.title'), '<form data-form="settings">' + field('shop', t('settings.shop'), 'type="text" autocomplete="off" value="' + esc(S.settings.shop || '') + '"') +
+  openSheet(t('settings.title'),
+    '<div class="card stat" style="margin-top:4px;text-align:center">' +
+    '<div class="k">' + t('settings.aboutTitle') + '</div>' +
+    '<div class="sub" style="margin-top:4px">' + t('settings.aboutText') + '</div>' +
+    '<div class="sub" style="margin-top:8px">' + t('settings.version') + ': <span class="num">Bello stock v' + APP_VERSION + '</span> · <span class="num">' + new Date().getFullYear() + '</span></div>' +
+    '<div class="sub" style="margin-top:2px" dir="ltr">By Billal</div>' +
+    '</div>' +
+    '<form data-form="settings">' + field('shop', t('settings.shop'), 'type="text" autocomplete="off" value="' + esc(S.settings.shop || '') + '"') +
     field('phone', t('settings.phone'), 'type="tel" inputmode="tel" autocomplete="off" value="' + esc(S.settings.phone || '') + '"') +
     field('address', t('settings.address'), 'type="text" autocomplete="off" value="' + esc(S.settings.address || '') + '"') +
     '<label class="f" for="lang">' + t('settings.lang') + '</label><select id="lang" name="lang">' + langOpt('ar', 'العربية') + langOpt('fr', 'Français') + langOpt('en', 'English') + '</select>' +
@@ -1600,7 +1793,29 @@ function formSettings() {
     '<button type="button" class="btn primary" data-act="exportBackup">' + t('settings.exportBackup') + '</button>' +
     '<label class="btn" style="text-align:center;cursor:pointer">' + t('settings.importBackup') + '<input type="file" id="importBackupFile" accept="application/json,.json" style="display:none"></label>' +
     '</div>' +
-    '<div class="note" style="margin-top:14px">' + t('settings.version') + ': Bello stock v' + APP_VERSION + '</div>');
+    '<h2 class="sec" style="margin-top:14px">' + t('settings.securityTitle') + '</h2>' +
+    (pinEnabled()
+      ? '<div class="note">' + t('settings.pinEnabled') + '</div><div class="actions" style="margin-top:10px"><button type="button" class="btn" data-act="changePin">' + t('settings.changePin') + '</button><button type="button" class="btn danger" data-act="disablePin">' + t('settings.disablePin') + '</button></div>'
+      : '<div class="note">' + t('settings.pinDisabledNote') + '</div><div class="actions" style="margin-top:10px"><button type="button" class="btn primary" data-act="setPin">' + t('settings.enablePin') + '</button></div>'));
+}
+function formSetPin() {
+  openSheet(t('settings.setPinTitle'), '<form data-form="setpin">' +
+    field('pin1', t('pin.newPin'), 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off"') +
+    field('pin2', t('pin.confirmPin'), 'type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" required autocomplete="off"') +
+    '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
+}
+function formReturn(invId) {
+  var inv = invById(invId); if (!inv) return;
+  var rows = inv.lines.map(function (l, idx) {
+    var maxQ = maxReturnable(l);
+    if (maxQ <= 0) return '';
+    return '<div class="row"><div class="grow"><div class="name">' + esc(l.name) + '</div><div class="sub">' + t('returns.available') + ': <span class="num">' + qtyTxt(maxQ) + '</span></div></div>' +
+      '<div style="width:100px"><input type="number" class="num" data-ridx="' + idx + '" min="0" max="' + (maxQ / 1000) + '" step="0.001" value="0" style="text-align:center"></div></div>';
+  }).filter(function (h) { return h; }).join('');
+  if (!rows) { toast(t('returns.nothingLeft')); return; }
+  openSheet(t('returns.title') + ' — ' + t('receipt.invoiceNo') + ' ' + inv.number,
+    '<div class="card">' + rows + '</div>' +
+    '<div class="actions" style="margin-top:16px"><button type="button" class="btn" data-act="closeSheet">' + t('common.cancel') + '</button><button type="button" class="btn danger" data-act="confirmReturn" data-id="' + invId + '">' + t('returns.confirm') + '</button></div>');
 }
 function formResetConfirm() {
   openSheet(t('reports.resetDemo'), '<div class="note">' + t('reports.resetConfirm') + '</div>' +
@@ -1611,6 +1826,18 @@ function formDeleteProduct(p) {
     '<div class="actions" style="margin-top:16px"><button type="button" class="btn" data-act="closeSheet">' + t('common.cancel') + '</button><button type="button" class="btn danger" data-act="confirmDeleteProduct" data-id="' + p.id + '">' + t('products.deleteConfirm') + '</button></div>');
 }
 var HANDLERS = {
+  unlock: function (f, fd) {
+    var pin = (fd.get('pin') || '').trim();
+    if (pin && pin === getPin()) { hideLockScreen(); return; }
+    var err = document.getElementById('pinErr'); if (err) err.textContent = t('pin.wrong');
+    f.reset();
+  },
+  setpin: function (f, fd) {
+    var p1 = (fd.get('pin1') || '').trim(), p2 = (fd.get('pin2') || '').trim();
+    if (!/^[0-9]{4,8}$/.test(p1)) throw new Error(t('pin.invalid'));
+    if (p1 !== p2) throw new Error(t('pin.mismatch'));
+    setPin(p1); closeSheet(); formSettings(); toast(t('pin.saved'));
+  },
   activate: function (f, fd) {
     var phone = (fd.get('phone') || '').trim();
     var code = (fd.get('code') || '').trim().toUpperCase();
@@ -1629,10 +1856,10 @@ var HANDLERS = {
   },
   product: function (f, fd) {
     var name = fd.get('name').trim(); if (!name) throw new Error(t('form.productNameRequired'));
-    var p = { id: nid(), name: name, price: toCents(fd.get('price')), taxBp: Math.round(parseFloat(fd.get('tax') || 0) * 100), cost: toCents(fd.get('cost')), min: parseInt(fd.get('min') || 0, 10) || 0, barcode: (fd.get('barcode') || '').trim() };
+    var p = { id: nid(), name: name, price: toCents(fd.get('price')), taxBp: Math.round(parseFloat(fd.get('tax') || 0) * 100), cost: toCents(fd.get('cost')), min: parseInt(fd.get('min') || 0, 10) || 0, barcode: (fd.get('barcode') || '').trim(), byWeight: !!fd.get('byWeight') };
     S.products.push(p);
-    var o = parseInt(fd.get('open') || 0, 10) || 0;
-    if (o > 0) S.stock.push({ pid: p.id, qty: o * 1000, kind: 'opening', ts: Date.now() });
+    var o = parseFloat(fd.get('open') || 0) || 0;
+    if (o > 0) S.stock.push({ pid: p.id, qty: Math.round(o * 1000), kind: 'opening', ts: Date.now() });
     save(); closeSheet(); render(); toast(t('form.productAdded'));
   },
   editProduct: function (f, fd) {
@@ -1640,6 +1867,7 @@ var HANDLERS = {
     var name = fd.get('name').trim(); if (!name) throw new Error(t('form.productNameRequired'));
     p.name = name; p.price = toCents(fd.get('price')); p.taxBp = Math.round(parseFloat(fd.get('tax') || 0) * 100);
     p.cost = toCents(fd.get('cost')); p.min = parseInt(fd.get('min') || 0, 10) || 0; p.barcode = (fd.get('barcode') || '').trim();
+    p.byWeight = !!fd.get('byWeight');
     save(); closeSheet(); render(); toast(t('form.productUpdated'));
   },
   customer: function (f, fd) {
@@ -1656,8 +1884,8 @@ var HANDLERS = {
     save(); closeSheet(); render(); toast(t('party.customerUpdated'));
   },
   restock: function (f, fd) {
-    var q = parseInt(fd.get('amount'), 10); if (!(q > 0)) throw new Error(t('form.validQty'));
-    S.stock.push({ pid: +f.dataset.id, qty: q * 1000, kind: 'receipt', ts: Date.now() });
+    var q = parseFloat(fd.get('amount')); if (!(q > 0)) throw new Error(t('form.validQty'));
+    S.stock.push({ pid: +f.dataset.id, qty: Math.round(q * 1000), kind: 'receipt', ts: Date.now() });
     save(); closeSheet(); render(); toast(t('form.stockIncreased'));
   },
   payment: function (f, fd) {
@@ -1732,11 +1960,13 @@ var ACTS = {
   clear: function () { ui.cart = []; ui.paid = ''; cartInto(); },
   method: function (b) { ui.method = b.dataset.m; cartInto(); },
   docType: function (b) { ui.docType = b.dataset.dt; cartInto(); },
+  discType: function (b) { ui.discountType = b.dataset.dt; cartInto(); },
   save: function () {
     var paidEl = document.getElementById('paid'); if (paidEl) ui.paid = paidEl.value;
+    var discEl = document.getElementById('discVal'); if (discEl) ui.discountValue = discEl.value;
     try {
-      var inv = createSale({ cart: ui.cart, method: ui.method, docType: ui.docType, customerId: ui.cust ? +ui.cust : null, paid: ui.method === 'credit' ? toCents(ui.paid) : 0 });
-      ui.cart = []; ui.paid = ''; ui.cust = ''; ui.method = 'cash';
+      var inv = createSale({ cart: ui.cart, method: ui.method, docType: ui.docType, customerId: ui.cust ? +ui.cust : null, paid: ui.method === 'credit' ? toCents(ui.paid) : 0, discountType: ui.discountType, discountValue: ui.discountValue });
+      ui.cart = []; ui.paid = ''; ui.cust = ''; ui.method = 'cash'; ui.discountValue = ''; ui.discountType = 'amount';
       cartInto(); gridInto(); showReceipt(inv);
     } catch (e) { toast(e.message); }
   },
@@ -1803,8 +2033,29 @@ var ACTS = {
   },
   supplierDebt: function (b) { formAmount(t('form.supplierInvoiceTitle'), 'supplierDebt', field('note', t('form.invoiceNotePh'), 'type="text" autocomplete="off"'), b.dataset.id); },
   settings: formSettings,
+  setPin: formSetPin,
+  changePin: formSetPin,
+  disablePin: function () { setPin(''); closeSheet(); formSettings(); toast(t('pin.disabled')); },
   reset: formResetConfirm,
   confirmReset: function () { S = seed(); ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; save(); closeSheet(); applyLangAttrs(); render(); toast(t('reports.resetDone')); },
+  openReturn: function (b) { formReturn(+b.dataset.id); },
+  confirmReturn: function (b) {
+    var invId = +b.dataset.id;
+    var qtyByIdx = {};
+    document.querySelectorAll('[data-ridx]').forEach(function (inp) {
+      qtyByIdx[inp.dataset.ridx] = Math.round(parseFloat(inp.value || 0) * 1000);
+    });
+    try { returnInvoiceLines(invId, qtyByIdx); closeSheet(); render(); toast(t('returns.done')); }
+    catch (e) { toast(e.message); }
+  },
+  endOfDay: function () {
+    var text = endOfDayText();
+    var show = function () { openSheet(t('eod.title'), '<textarea id="eodt" rows="10" readonly>' + esc(text) + '</textarea>'); document.getElementById('eodt').select(); };
+    var ShareP = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Share;
+    if (ShareP && ShareP.share) { ShareP.share({ text: text }).catch(function () {}); return; }
+    if (navigator.share) { navigator.share({ text: text }).catch(function () {}); }
+    else { try { navigator.clipboard.writeText(text).then(function () { toast(t('receipt.textCopied')); }, show); } catch (e) { show(); } }
+  },
   exportBackup: function () { exportBackup(); },
   confirmImport: function () {
     if (!_pendingImport) return;
@@ -1826,6 +2077,14 @@ document.addEventListener('input', function (e) {
   else if (id === 'paid') { ui.paid = e.target.value; }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'custSel') ui.cust = e.target.value; });
+document.addEventListener('change', function (e) {
+  if (e.target.hasAttribute && e.target.hasAttribute('data-qtyinput')) {
+    var i = +e.target.dataset.i, v = parseFloat(e.target.value);
+    if (!(v > 0)) ui.cart.splice(i, 1); else ui.cart[i].qty = v;
+    cartInto();
+  }
+});
+document.addEventListener('change', function (e) { if (e.target.id === 'discVal') { ui.discountValue = e.target.value; cartInto(); } });
 document.addEventListener('change', function (e) {
   if (e.target.id === 'importBackupFile') {
     var f = e.target.files && e.target.files[0];
@@ -1852,7 +2111,7 @@ function startApp() {
   syncBrand();
   render();
 }
-if (isActivated()) { startApp(); } else { renderActivateScreen(); }
+if (isActivated()) { startApp(); if (pinEnabled()) renderLockScreen(); } else { renderActivateScreen(); }
 setTimeout(function () {
   var sp = document.getElementById('splash'); if (!sp) return;
   sp.classList.add('hide');

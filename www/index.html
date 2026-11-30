@@ -173,9 +173,9 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.9.0';
+var APP_VERSION = '1.11.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
-var ui = { tab: 'home', q: '', pq: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
+var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
 function applyLangAttrs() {
   var l = lang();
@@ -307,6 +307,10 @@ var STR = {
   'settings.importDone': { ar: 'تم استرجاع النسخة الاحتياطية', fr: 'Sauvegarde restaurée', en: 'Backup restored' },
   'settings.backupInvalid': { ar: 'هذا الملف ماشي نسخة احتياطية صحيحة لـ Bello stock', fr: 'Ce fichier n’est pas une sauvegarde Bello stock valide', en: 'This file is not a valid Bello stock backup' },
   'settings.backupFailed': { ar: 'فشل تصدير النسخة الاحتياطية', fr: 'Échec de l’exportation de la sauvegarde', en: 'Failed to export the backup' },
+  'settings.autoBackup': { ar: 'نسخة احتياطية تلقائية يومية', fr: 'Sauvegarde automatique quotidienne', en: 'Automatic daily backup' },
+  'settings.autoBackupNote': { ar: 'كل يوم، التطبيق يحفظ نسخة من بياناتك فالتلفون وحدو (آخر 7 نسخ). هاذي زيادة على التصدير اليدوي لفوق، تحميك إذا طاح التطبيق ولا ضاع التلفون.', fr: 'Chaque jour, l’application enregistre automatiquement une copie de vos données sur le téléphone (les 7 dernières). En plus de l’export manuel ci-dessus, cela vous protège en cas de problème ou de changement de téléphone.', en: 'Every day, the app automatically saves a copy of your data on the phone (last 7 kept). In addition to the manual export above, this protects you if something goes wrong or you change phones.' },
+  'settings.autoBackupLast': { ar: 'آخر نسخة تلقائية: {t}', fr: 'Dernière sauvegarde auto : {t}', en: 'Last auto-backup: {t}' },
+  'settings.autoBackupNever': { ar: 'لم تُحفظ أي نسخة بعد', fr: 'Aucune sauvegarde encore', en: 'No backup yet' },
   'settings.aboutTitle': { ar: 'حول التطبيق', fr: 'À propos', en: 'About' },
   'settings.aboutText': { ar: 'Bello stock — محاسبة ونقطة بيع لأصحاب المحلات الصغيرة.', fr: 'Bello stock — comptabilité et point de vente pour les petits commerces.', en: 'Bello stock — accounting and point of sale for small shops.' },
   'settings.securityTitle': { ar: 'الأمان', fr: 'Sécurité', en: 'Security' },
@@ -337,6 +341,8 @@ var STR = {
   'settings.themeSystem': { ar: 'النظام', fr: 'Système', en: 'System' },
   'settings.themeLight': { ar: 'فاتح', fr: 'Clair', en: 'Light' },
   'settings.themeDark': { ar: 'داكن', fr: 'Sombre', en: 'Dark' },
+  'settings.layoutList': { ar: 'قائمة', fr: 'Liste', en: 'List' },
+  'settings.layoutGrid': { ar: 'مربعات', fr: 'Grille', en: 'Grid' },
   'settings.accentColor': { ar: 'لون التطبيق', fr: 'Couleur de l’application', en: 'App color' },
   'color.default': { ar: 'أخضر (افتراضي)', fr: 'Vert (par défaut)', en: 'Green (default)' },
   'color.blue': { ar: 'أزرق', fr: 'Bleu', en: 'Blue' },
@@ -482,6 +488,9 @@ var STR = {
   'party.totalDue': { ar: 'المجموع المستحق', fr: 'Total dû', en: 'Total due' },
   'party.statementCopied': { ar: 'تم نسخ كشف الحساب', fr: 'Relevé copié', en: 'Statement copied' },
   'party.sendWhatsapp': { ar: 'انسخ النص وأرسله عبر واتساب.', fr: 'Copiez le texte et envoyez-le via WhatsApp.', en: 'Copy the text and send it via WhatsApp.' },
+  'party.waButton': { ar: '💬 تذكير واتساب', fr: '💬 Rappel WhatsApp', en: '💬 WhatsApp reminder' },
+  'party.waReminderMsg': { ar: 'مرحبا، هذا تذكير بخصوص المبلغ {amount} المتبقي في حسابكم عند {shop}. شكراً 🙏', fr: 'Bonjour, petit rappel concernant le montant de {amount} restant sur votre compte chez {shop}. Merci 🙏', en: 'Hello, a quick reminder about the {amount} balance on your account at {shop}. Thank you 🙏' },
+  'party.waNoPhone': { ar: 'ما كاينش رقم هاتف مسجل لهذا الزبون', fr: 'Aucun numéro de téléphone enregistré pour ce client', en: 'No phone number saved for this customer' },
   'party.nameRequired': { ar: 'اكتب اسم العميل', fr: 'Entrez le nom du client', en: 'Enter the customer’s name' },
   'party.supplierNameRequired': { ar: 'اكتب اسم المورد', fr: 'Entrez le nom du fournisseur', en: 'Enter the supplier’s name' },
   'party.added': { ar: 'تمت إضافة العميل', fr: 'Client ajouté', en: 'Customer added' },
@@ -534,6 +543,7 @@ var STR = {
   'eod.button': { ar: 'تقرير نهاية اليوم', fr: 'Rapport de fin de journée', en: 'End-of-day report' },
   'alerts.lowStock': { ar: 'عندك {n} منتج تحت الحد الأدنى — اضغط للمراجعة', fr: '{n} produit(s) sous le seuil minimum — touchez pour voir', en: '{n} product(s) below the minimum — tap to review' },
   'alerts.overdueDebt': { ar: 'عندك {n} زبون عليه دين قديم (+15 يوم) — اضغط للمراجعة', fr: '{n} client(s) avec une dette ancienne (+15 jours) — touchez pour voir', en: '{n} customer(s) with old debt (15+ days) — tap to review' },
+  'alerts.expiringSoon': { ar: 'عندك {n} منتج قارب على انتهاء الصلاحية أو انتهى — اضغط للمراجعة', fr: '{n} produit(s) proche(s) de la péremption ou périmé(s) — touchez pour voir', en: '{n} product(s) near or past expiry — tap to review' },
   'form.productNew': { ar: 'منتج جديد', fr: 'Nouveau produit', en: 'New product' },
   'form.name': { ar: 'الاسم', fr: 'Nom', en: 'Name' },
   'form.sellPrice': { ar: 'سعر البيع', fr: 'Prix de vente', en: 'Sale price' },
@@ -573,6 +583,11 @@ var STR = {
   'sale.scanBtn': { ar: '📷 مسح كود بار', fr: '📷 Scanner un code-barres', en: '📷 Scan a barcode' },
   'sale.barcodeNotFound': { ar: 'ماكاين منتج مسجل بهاذ الكود بار', fr: 'Aucun produit enregistré avec ce code-barres', en: 'No product registered with this barcode' },
   'form.byWeight': { ar: 'يُباع بالوزن (كغ) — الكمية تدخل كرقم عشري فالسلة', fr: 'Vendu au poids (kg) — la quantité se saisit en décimal dans le panier', en: 'Sold by weight (kg) — quantity is entered as a decimal in the cart' },
+  'form.category': { ar: 'الفئة (اختياري)', fr: 'Catégorie (optionnel)', en: 'Category (optional)' },
+  'form.expiry': { ar: 'تاريخ انتهاء الصلاحية (اختياري)', fr: 'Date de péremption (optionnel)', en: 'Expiry date (optional)' },
+  'products.allCategories': { ar: 'الكل', fr: 'Toutes', en: 'All' },
+  'products.expired': { ar: 'منتهي الصلاحية', fr: 'Périmé', en: 'Expired' },
+  'products.expiresIn': { ar: 'يفوت فـ {n} يوم', fr: 'Expire dans {n} j', en: 'Expires in {n}d' },
   'form.expenseRecorded': { ar: 'تم تسجيل المصروف', fr: 'Dépense enregistrée', en: 'Expense recorded' },
   'form.settingsSaved': { ar: 'تم حفظ الإعدادات', fr: 'Paramètres enregistrés', en: 'Settings saved' },
   'cat.rent': { ar: 'كراء', fr: 'Loyer', en: 'Rent' },
@@ -817,6 +832,25 @@ function countryName(c) { return c[lang()] || c.ar; }
 function currencyName(code) { var e = CURRENCY_NAMES[code]; return e ? ((e[lang()] || e.ar) + ' (' + code + ')') : code; }
 function currencySymbolFor(code) { if (lang() === 'ar' && CURRENCY_SYMBOL_AR[code]) return CURRENCY_SYMBOL_AR[code]; return CURRENCIES[code] || code; }
 function curSuffix() { return currencySymbolFor((S && S.settings && S.settings.currency) || 'DZD'); }
+/* phone numbers in this app are saved in local format (e.g. "0555..."), the way the activation
+   screen and every other phone field already expect them - so building a wa.me link needs the
+   shop's own country dial code to turn that into an international number. Best-effort only: if
+   the owner typed the number with a leading "+" or "00" already, that's used as-is instead. */
+var DIAL_CODES = { DZ: '213', MA: '212', TN: '216', LY: '218', EG: '20', MR: '222', SA: '966', AE: '971', QA: '974', KW: '965', BH: '973', OM: '968', JO: '962', LB: '961', IQ: '964', SY: '963', YE: '967', SD: '249', PS: '970', TR: '90', SN: '221', CI: '225', ML: '223', NE: '227', BF: '226', TG: '228', BJ: '229', CM: '237', GA: '241', TD: '235', CG: '242', NG: '234', GH: '233', KE: '254', ET: '251', ZA: '27', FR: '33', DE: '49', ES: '34', IT: '39', BE: '32', NL: '31', GB: '44', CH: '41', US: '1', CA: '1', CN: '86', IN: '91' };
+function waPhoneDigits(phone) {
+  var raw = String(phone || '').replace(/[^0-9+]/g, '');
+  if (!raw) return '';
+  if (raw.charAt(0) === '+') return raw.slice(1).replace(/\D/g, '');
+  if (raw.slice(0, 2) === '00') return raw.slice(2);
+  var code = DIAL_CODES[(S && S.settings && S.settings.country) || 'DZ'] || '';
+  if (!code) return raw;
+  return code + (raw.charAt(0) === '0' ? raw.slice(1) : raw);
+}
+function waLink(phone, msg) {
+  var d = waPhoneDigits(phone);
+  if (!d) return '';
+  return 'https://wa.me/' + d + '?text=' + encodeURIComponent(msg);
+}
 
 /* ---------- money: integer centimes, quantities in thousandths, tax in basis points ---------- */
 /* the digits-only part, never including the currency suffix: this is the part that must be forced LTR
@@ -865,7 +899,7 @@ function norm(s) {
 }
 function seed() {
   var st = {
-    settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '' },
+    settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '', settingsLayout: 'list', autoBackup: true, lastAutoBackup: 0 },
     seq: { id: 0, inv: 0 },
     products: [],
     customers: [],
@@ -901,6 +935,9 @@ function normalizeState(o) {
   if (o.settings.reminderHour == null) o.settings.reminderHour = 9;
   if (o.settings.reminderMinute == null) o.settings.reminderMinute = 0;
   if (o.settings.logo == null) o.settings.logo = '';
+  if (o.settings.settingsLayout !== 'grid' && o.settings.settingsLayout !== 'list') o.settings.settingsLayout = 'list';
+  if (o.settings.autoBackup == null) o.settings.autoBackup = true;
+  if (o.settings.lastAutoBackup == null) o.settings.lastAutoBackup = 0;
   return o;
 }
 function load() {
@@ -1190,7 +1227,16 @@ var ICONS = {
   expense: '<path d="M12 3v18M7 7.5c0-1.9 2-3 5-3s5 1.1 5 2.5c0 1.6-2 2.5-5 2.5s-5 .9-5 2.5c0 1.4 2 2.5 5 2.5s5-1.1 5-3"/>',
   cash: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/>',
   reports: '<path d="M5 20V10M12 20V4M19 20v-7"/>',
-  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 12a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2 1.2l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>'
+  settings: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 12a7.4 7.4 0 0 0-.1-1.2l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2-1.2L14.6 3h-4l-.4 2.6a7.5 7.5 0 0 0-2 1.2l-2.3-.9-2 3.4 2 1.5a7.4 7.4 0 0 0 0 2.4l-2 1.5 2 3.4 2.3-.9c.6.5 1.3.9 2 1.2l.4 2.6h4l.4-2.6a7.5 7.5 0 0 0 2-1.2l2.3.9 2-3.4-2-1.5c.1-.4.1-.8.1-1.2Z"/>',
+  profile: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-6.5 7-6.5s7 2.6 7 6.5"/>',
+  appearance: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  langCurrency: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 3.8 5.7 3.8 9s-1.3 6.5-3.8 9c-2.5-2.5-3.8-5.7-3.8-9S9.5 5.5 12 3Z"/>',
+  security: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  notifications: '<path d="M6 10a6 6 0 0 1 12 0c0 4 1.5 5.5 1.5 5.5h-15S6 14 6 10Z"/><path d="M10 18a2 2 0 0 0 4 0"/>',
+  backup: '<path d="M7 18a4.5 4.5 0 0 1-.5-9A5.5 5.5 0 0 1 17 8.5a4 4 0 0 1-.5 7.9"/><path d="M12 10v8M9 15l3 3 3-3"/>',
+  about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>',
+  listview: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  gridview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>'
 };
 var TITLES = { sale: 'titles.sale', products: 'titles.products', customers: 'titles.customers', cash: 'titles.cash', reports: 'titles.reports' };
 
@@ -1261,13 +1307,26 @@ function overdueCustomers(days) {
     return last && last < cutoff;
   });
 }
+/* a product is "expiring" if it has an expiry date set and that date is within `days` from now
+   (an already-past date counts too, so an item nobody noticed had expired still shows up) */
+function expiringProducts(days) {
+  days = days || 7;
+  var now = Date.now();
+  return S.products.filter(function (p) {
+    if (!p.expiry) return false;
+    var exp = new Date(p.expiry + 'T23:59:59').getTime();
+    return !isNaN(exp) && (exp - now) <= days * 86400000;
+  });
+}
 function alertsBanner() {
   var low = S.products.filter(function (p) { return stockOf(p.id) <= p.min * 1000; });
   var overdue = overdueCustomers(15);
-  if (!low.length && !overdue.length) return '';
+  var expiring = expiringProducts(7);
+  if (!low.length && !overdue.length && !expiring.length) return '';
   var row = function (key, cls, txt) { return '<button type="button" class="row" data-act="home" data-key="' + key + '" style="width:100%;border:0;background:none;text-align:start"><div class="grow"><div class="name ' + cls + '">' + txt + '</div></div></button>'; };
   var parts = [];
   if (low.length) parts.push(row('products', 'warn', '⚠ ' + t('alerts.lowStock').replace('{n}', low.length)));
+  if (expiring.length) parts.push(row('products', 'bad', '⏳ ' + t('alerts.expiringSoon').replace('{n}', expiring.length)));
   if (overdue.length) parts.push(row('customers', 'bad', '⏰ ' + t('alerts.overdueDebt').replace('{n}', overdue.length)));
   return '<div class="card" style="margin-top:10px">' + parts.join('') + '</div>';
 }
@@ -1650,6 +1709,41 @@ function exportBackup() {
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   } catch (e) { toast(t('settings.backupFailed')); }
 }
+/* ---------- automatic daily backup: a quiet copy written once a day to the app's own
+   private storage on the device (not shared, not visible to other apps), on top of the
+   manual export above. Keeps only the last 7 days' worth to avoid growing forever. ---------- */
+var AUTO_BACKUP_DIR = 'auto-backups';
+function autoBackupCleanup() {
+  var FS = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+  if (!FS || !FS.readdir || !FS.deleteFile) return;
+  FS.readdir({ path: AUTO_BACKUP_DIR, directory: 'DATA' }).then(function (res) {
+    var names = (res.files || []).map(function (f) { return typeof f === 'string' ? f : f.name; })
+      .filter(function (n) { return /^backup-\d{4}-\d{2}-\d{2}\.json$/.test(n); }).sort();
+    var excess = names.length - 7;
+    if (excess > 0) names.slice(0, excess).forEach(function (n) {
+      FS.deleteFile({ path: AUTO_BACKUP_DIR + '/' + n, directory: 'DATA' }).catch(function () {});
+    });
+  }).catch(function () {});
+}
+function autoBackupNow() {
+  var FS = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.Filesystem;
+  if (!FS || !FS.writeFile) return Promise.resolve(false);
+  var json = JSON.stringify(S);
+  var b64 = btoa(unescape(encodeURIComponent(json)));
+  var path = AUTO_BACKUP_DIR + '/backup-' + todayISODate() + '.json';
+  return FS.writeFile({ path: path, data: b64, directory: 'DATA', recursive: true }).then(function () {
+    S.settings.lastAutoBackup = Date.now();
+    save();
+    autoBackupCleanup();
+    return true;
+  }).catch(function () { return false; });
+}
+function maybeAutoBackup() {
+  if (!S.settings.autoBackup) return;
+  var last = S.settings.lastAutoBackup || 0;
+  if (last && (Date.now() - last) < 20 * 3600000) return; // already backed up recently enough today
+  autoBackupNow();
+}
 function importBackupFromFile(file) {
   var reader = new FileReader();
   reader.onload = function () {
@@ -1720,16 +1814,39 @@ function showReceipt(inv) {
 }
 
 /* --- products --- */
+function distinctCategories() {
+  var seen = {}, out = [];
+  S.products.forEach(function (p) { var c = (p.category || '').trim(); if (c && !seen[c]) { seen[c] = true; out.push(c); } });
+  out.sort();
+  return out;
+}
+function categoryChip(cat, label) {
+  var active = (ui.pcat || '') === cat;
+  return '<button type="button" class="chip" data-act="pcat" data-cat="' + esc(cat) + '" aria-pressed="' + active + '" style="border:0;cursor:pointer' + (active ? ';background:var(--accent);color:var(--accent-fg)' : '') + '">' + esc(label) + '</button>';
+}
 function tabProducts() {
+  var cats = distinctCategories();
+  var chips = cats.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">' + categoryChip('', t('products.allCategories')) + cats.map(function (c) { return categoryChip(c, c); }).join('') + '</div>' : '';
   return '<div style="display:flex;gap:8px;margin-top:4px"><input id="pq" type="search" placeholder="' + t('products.searchPh') + '" aria-label="' + t('products.searchPh') + '" autocomplete="off" value="' + esc(ui.pq) + '"><button type="button" class="btn primary" data-act="newProduct" style="white-space:nowrap">' + t('products.add') + '</button></div>' +
+    chips +
     '<h2 class="sec">' + t('products.title') + '</h2><div class="card" id="plist"></div>';
 }
 function listProducts() {
-  var q = norm(ui.pq), list = S.products.filter(function (p) { return !q || norm(p.name).indexOf(q) !== -1; });
+  var q = norm(ui.pq), cat = ui.pcat || '';
+  var list = S.products.filter(function (p) {
+    if (cat && (p.category || '') !== cat) return false;
+    return !q || norm(p.name).indexOf(q) !== -1;
+  });
   document.getElementById('plist').innerHTML = list.length ? list.map(function (p) {
     var st = stockOf(p.id), low = st <= p.min * 1000;
-    return '<div class="row"><div class="grow"><div class="name">' + esc(p.name) + '</div><div class="sub">' + m(p.price) + (p.taxBp ? ' · ' + t('products.taxPct') + ' <span class="num">' + (p.taxBp / 100) + '%</span>' : '') + '</div></div>' +
-      '<div class="end"><span class="chip' + (low ? ' warn' : '') + '">' + qtyTxt(st) + (low ? ' ' + t('sale.low') : '') + '</span></div>' +
+    var expChip = '';
+    if (p.expiry) {
+      var diffDays = Math.ceil((new Date(p.expiry + 'T23:59:59').getTime() - Date.now()) / 86400000);
+      if (diffDays < 0) expChip = ' <span class="chip bad">' + t('products.expired') + '</span>';
+      else if (diffDays <= 7) expChip = ' <span class="chip warn">' + t('products.expiresIn').replace('{n}', diffDays) + '</span>';
+    }
+    return '<div class="row"><div class="grow"><div class="name">' + esc(p.name) + '</div><div class="sub">' + m(p.price) + (p.taxBp ? ' · ' + t('products.taxPct') + ' <span class="num">' + (p.taxBp / 100) + '%</span>' : '') + (p.category ? ' · ' + esc(p.category) : '') + '</div></div>' +
+      '<div class="end"><span class="chip' + (low ? ' warn' : '') + '">' + qtyTxt(st) + (low ? ' ' + t('sale.low') : '') + '</span>' + expChip + '</div>' +
       '<button type="button" class="btn small icon" data-act="editProduct" data-id="' + p.id + '" aria-label="' + t('products.edit') + '" title="' + t('products.edit') + '">✏️</button>' +
       '<button type="button" class="btn small icon" data-act="restock" data-id="' + p.id + '" aria-label="' + t('products.restock') + '" title="' + t('products.restock') + '">+</button>' +
       '<button type="button" class="btn small icon danger" data-act="deleteProduct" data-id="' + p.id + '" aria-label="' + t('products.delete') + '" title="' + t('products.delete') + '">🗑️</button></div>';
@@ -1791,7 +1908,9 @@ function showCustomer(cid) {
   var info = (c.phone ? '<div class="sub num" dir="ltr" style="text-align:start">' + esc(c.phone) + '</div>' : '') + (c.address ? '<div class="sub" style="text-align:start">' + esc(c.address) + '</div>' : '');
   var h = (info ? '<div style="margin-bottom:10px">' + info + '</div>' : '') +
     '<div class="card stat"><div class="k">' + (b > 0 ? t('party.owesUsFull') : b < 0 ? t('party.creditBalanceFull') : t('party.balance')) + '</div><div class="v ' + (b > 0 ? 'bad' : '') + '">' + m(Math.abs(b)) + '</div></div>' +
-    '<div class="actions" style="margin-top:10px"><button type="button" class="btn primary" data-act="payment" data-id="' + cid + '">' + t('party.recordPayment') + '</button><button type="button" class="btn" data-act="copyStatement" data-id="' + cid + '">' + t('party.copyStatement') + '</button><button type="button" class="btn" data-act="editCustomer" data-id="' + cid + '">' + t('party.edit') + '</button></div>' +
+    '<div class="actions" style="margin-top:10px"><button type="button" class="btn primary" data-act="payment" data-id="' + cid + '">' + t('party.recordPayment') + '</button><button type="button" class="btn" data-act="copyStatement" data-id="' + cid + '">' + t('party.copyStatement') + '</button>' +
+    (b > 0 ? '<button type="button" class="btn" data-act="waReminder" data-id="' + cid + '">' + t('party.waButton') + '</button>' : '') +
+    '<button type="button" class="btn" data-act="editCustomer" data-id="' + cid + '">' + t('party.edit') + '</button></div>' +
     '<h2 class="sec">' + t('party.statement') + '</h2><div class="card">' + (rows.length ? rows.map(function (r) {
       return '<div class="row"><div class="grow"><div class="name">' + esc(r.note) + '</div><div class="sub num">' + dt(r.ts) + '</div></div><div class="end"><div class="' + (r.amount > 0 ? 'bad' : 'good') + '">' + (r.amount > 0 ? '+' : '') + m(r.amount) + '</div><div class="sub">' + t('party.balance') + ' ' + m(r.run) + '</div></div></div>';
     }).join('') : '<div class="empty">' + t('party.noMoves') + '</div>') + '</div>';
@@ -1870,12 +1989,17 @@ function barcodeFieldHtml(value) {
     '<div style="display:flex;gap:8px"><input id="barcode" name="barcode" type="text" autocomplete="off" style="flex:1" value="' + esc(value || '') + '">' +
     '<button type="button" class="btn" data-act="scanBarcodeInto" data-target="barcode" style="white-space:nowrap">' + t('barcode.scan') + '</button></div>';
 }
+function categoryDatalistHtml() {
+  return '<datalist id="catList">' + distinctCategories().map(function (c) { return '<option value="' + esc(c) + '">'; }).join('') + '</datalist>';
+}
 function formProduct() {
   openSheet(t('form.productNew'), '<form data-form="product">' + field('name', t('form.name'), 'type="text" required autocomplete="off"') +
     '<div class="grid2"><div>' + field('price', t('form.sellPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" required') + '</div><div>' + field('cost', t('form.costPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" value="0"') + '</div>' +
     '<div>' + field('tax', t('form.taxPct'), 'type="number" inputmode="decimal" min="0" max="100" step="0.01" value="0"') + '</div><div>' + field('min', t('form.minAlert'), 'type="number" inputmode="numeric" min="0" step="1" value="0"') + '</div></div>' +
     field('open', t('form.currentStock'), 'type="number" inputmode="decimal" min="0" step="0.01" value="0"') +
     barcodeFieldHtml('') +
+    field('category', t('form.category'), 'type="text" list="catList" autocomplete="off"') + categoryDatalistHtml() +
+    field('expiry', t('form.expiry'), 'type="date"') +
     '<label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="byWeight" name="byWeight" style="width:auto;min-height:auto"> ' + t('form.byWeight') + '</label>' +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('form.saveProduct') + '</button></div></form>');
 }
@@ -1884,6 +2008,8 @@ function formEditProduct(p) {
     '<div class="grid2"><div>' + field('price', t('form.sellPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" required value="' + (p.price / 100) + '"') + '</div><div>' + field('cost', t('form.costPrice') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" value="' + (p.cost / 100) + '"') + '</div>' +
     '<div>' + field('tax', t('form.taxPct'), 'type="number" inputmode="decimal" min="0" max="100" step="0.01" value="' + (p.taxBp / 100) + '"') + '</div><div>' + field('min', t('form.minAlert'), 'type="number" inputmode="numeric" min="0" step="1" value="' + p.min + '"') + '</div></div>' +
     barcodeFieldHtml(p.barcode) +
+    field('category', t('form.category'), 'type="text" list="catList" autocomplete="off" value="' + esc(p.category || '') + '"') + categoryDatalistHtml() +
+    field('expiry', t('form.expiry'), 'type="date" value="' + esc(p.expiry || '') + '"') +
     '<label style="display:flex;align-items:center;gap:8px;margin-top:14px"><input type="checkbox" id="byWeight" name="byWeight" style="width:auto;min-height:auto"' + (p.byWeight ? ' checked' : '') + '> ' + t('form.byWeight') + '</label>' +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
 }
@@ -1913,17 +2039,42 @@ function backBtn(act) { return '<button type="button" class="btn small" data-act
 function settingsRow(act, label, sub) {
   return '<button type="button" class="row" data-act="' + act + '" style="width:100%;border:0;background:none;text-align:start"><div class="grow"><div class="name">' + label + '</div>' + (sub ? '<div class="sub">' + sub + '</div>' : '') + '</div></button>';
 }
+function settingsTile(act, icon, label, sub) {
+  return '<button type="button" class="hcard" data-act="' + act + '"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + '</svg></span><span class="lbl">' + label + '</span>' + (sub ? '<span class="lbl" style="font-weight:400;font-size:11.5px;color:var(--muted)">' + sub + '</span>' : '') + '</button>';
+}
+function settingsLayoutToggle() {
+  var layout = S.settings.settingsLayout || 'list';
+  return '<div class="seg" role="group" style="grid-template-columns:repeat(2,1fr);margin-bottom:12px">' +
+    '<button type="button" data-act="setSettingsLayout" data-mode="list" aria-pressed="' + (layout === 'list') + '"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">' + ICONS.listview + '</svg>' + t('settings.layoutList') + '</span></button>' +
+    '<button type="button" data-act="setSettingsLayout" data-mode="grid" aria-pressed="' + (layout === 'grid') + '"><span style="display:inline-flex;align-items:center;gap:6px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round">' + ICONS.gridview + '</svg>' + t('settings.layoutGrid') + '</span></button>' +
+    '</div>';
+}
 function formSettings() {
   sheetBackTo = null;
-  openSheet(t('settings.title'), '<div class="card" style="margin-top:4px">' +
-    settingsRow('settingsProfile', t('settings.menuProfile')) +
-    settingsRow('settingsAppearance', t('settings.menuAppearance'), themeLabel(S.settings.theme)) +
-    settingsRow('settingsLangCurrency', t('settings.menuLangCurrency'), currencyName(S.settings.currency)) +
-    settingsRow('settingsSecurity', t('settings.menuSecurity'), pinEnabled() ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
-    settingsRow('settingsNotifications', t('settings.menuNotifications'), S.settings.dailyReminder ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
-    settingsRow('settingsBackup', t('settings.menuBackup')) +
-    settingsRow('settingsAbout', t('settings.menuAbout')) +
-    '</div>');
+  var layout = S.settings.settingsLayout || 'list';
+  var body;
+  if (layout === 'grid') {
+    body = '<div class="hgrid">' +
+      settingsTile('settingsProfile', 'profile', t('settings.menuProfile')) +
+      settingsTile('settingsAppearance', 'appearance', t('settings.menuAppearance'), themeLabel(S.settings.theme)) +
+      settingsTile('settingsLangCurrency', 'langCurrency', t('settings.menuLangCurrency'), currencyName(S.settings.currency)) +
+      settingsTile('settingsSecurity', 'security', t('settings.menuSecurity'), pinEnabled() ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
+      settingsTile('settingsNotifications', 'notifications', t('settings.menuNotifications'), S.settings.dailyReminder ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
+      settingsTile('settingsBackup', 'backup', t('settings.menuBackup')) +
+      settingsTile('settingsAbout', 'about', t('settings.menuAbout')) +
+      '</div>';
+  } else {
+    body = '<div class="card" style="margin-top:4px">' +
+      settingsRow('settingsProfile', t('settings.menuProfile')) +
+      settingsRow('settingsAppearance', t('settings.menuAppearance'), themeLabel(S.settings.theme)) +
+      settingsRow('settingsLangCurrency', t('settings.menuLangCurrency'), currencyName(S.settings.currency)) +
+      settingsRow('settingsSecurity', t('settings.menuSecurity'), pinEnabled() ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
+      settingsRow('settingsNotifications', t('settings.menuNotifications'), S.settings.dailyReminder ? t('settings.pinOnShort') : t('settings.pinOffShort')) +
+      settingsRow('settingsBackup', t('settings.menuBackup')) +
+      settingsRow('settingsAbout', t('settings.menuAbout')) +
+      '</div>';
+  }
+  openSheet(t('settings.title'), settingsLayoutToggle() + body);
 }
 function formProfile() {
   sheetBackTo = formSettings;
@@ -1998,12 +2149,19 @@ function formNotifications() {
 }
 function formBackup() {
   sheetBackTo = formSettings;
+  var on = !!S.settings.autoBackup;
+  var lastTxt = S.settings.lastAutoBackup ? t('settings.autoBackupLast').replace('{t}', dt(S.settings.lastAutoBackup)) : t('settings.autoBackupNever');
   openSheet(t('settings.menuBackup'), backBtn() +
     '<div class="note">' + t('settings.backupNote') + '</div>' +
     '<div class="actions" style="margin-top:10px">' +
     '<button type="button" class="btn primary" data-act="exportBackup">' + t('settings.exportBackup') + '</button>' +
     '<label class="btn" style="text-align:center;cursor:pointer">' + t('settings.importBackup') + '<input type="file" id="importBackupFile" accept="application/json,.json" style="display:none"></label>' +
-    '</div>');
+    '</div>' +
+    '<h2 class="sec" style="margin-top:18px">' + t('settings.autoBackup') + '</h2>' +
+    '<div class="note">' + t('settings.autoBackupNote') + '</div>' +
+    '<label style="display:flex;align-items:center;gap:8px;margin-top:10px"><input type="checkbox" id="autoBackupOn" style="width:auto;min-height:auto"' + (on ? ' checked' : '') + '> ' + t('settings.autoBackup') + '</label>' +
+    '<div class="sub" style="margin-top:6px">' + lastTxt + '</div>' +
+    '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="saveAutoBackup">' + t('common.save') + '</button></div>');
 }
 function formAbout() {
   sheetBackTo = formSettings;
@@ -2074,7 +2232,7 @@ var HANDLERS = {
   },
   product: function (f, fd) {
     var name = fd.get('name').trim(); if (!name) throw new Error(t('form.productNameRequired'));
-    var p = { id: nid(), name: name, price: toCents(fd.get('price')), taxBp: Math.round(parseFloat(fd.get('tax') || 0) * 100), cost: toCents(fd.get('cost')), min: parseInt(fd.get('min') || 0, 10) || 0, barcode: (fd.get('barcode') || '').trim(), byWeight: !!fd.get('byWeight') };
+    var p = { id: nid(), name: name, price: toCents(fd.get('price')), taxBp: Math.round(parseFloat(fd.get('tax') || 0) * 100), cost: toCents(fd.get('cost')), min: parseInt(fd.get('min') || 0, 10) || 0, barcode: (fd.get('barcode') || '').trim(), byWeight: !!fd.get('byWeight'), category: (fd.get('category') || '').trim(), expiry: (fd.get('expiry') || '').trim() };
     S.products.push(p);
     var o = parseFloat(fd.get('open') || 0) || 0;
     if (o > 0) S.stock.push({ pid: p.id, qty: Math.round(o * 1000), kind: 'opening', ts: Date.now() });
@@ -2086,6 +2244,7 @@ var HANDLERS = {
     p.name = name; p.price = toCents(fd.get('price')); p.taxBp = Math.round(parseFloat(fd.get('tax') || 0) * 100);
     p.cost = toCents(fd.get('cost')); p.min = parseInt(fd.get('min') || 0, 10) || 0; p.barcode = (fd.get('barcode') || '').trim();
     p.byWeight = !!fd.get('byWeight');
+    p.category = (fd.get('category') || '').trim(); p.expiry = (fd.get('expiry') || '').trim();
     save(); closeSheet(); render(); toast(t('form.productUpdated'));
   },
   customer: function (f, fd) {
@@ -2203,6 +2362,16 @@ var ACTS = {
   payment: function (b) {
     formAmount(t('party.recordPayment'), 'payment', '<label class="f" for="method">' + t('sale.payMethod') + '</label><select id="method" name="method">' + methodOptions('cash', true) + '</select>', b.dataset.id);
   },
+  waReminder: function (b) {
+    var c = cust(+b.dataset.id); if (!c) return;
+    var bal = balanceOf(c.id);
+    if (!(bal > 0)) return;
+    if (!c.phone) { toast(t('party.waNoPhone')); return; }
+    var msg = t('party.waReminderMsg').replace('{amount}', fmtNum(bal) + ' ' + curSuffix()).replace('{shop}', S.settings.shop || '');
+    var url = waLink(c.phone, msg);
+    if (!url) { toast(t('party.waNoPhone')); return; }
+    try { var w = window.open(url, '_system'); if (!w) location.href = url; } catch (e) { try { location.href = url; } catch (e2) {} }
+  },
   copyStatement: function (b) {
     var text = statementText(+b.dataset.id);
     var show = function () { openSheet(t('party.statement'), '<textarea id="st" rows="10" readonly>' + esc(text) + '</textarea><div class="note">' + t('party.sendWhatsapp') + '</div>'); document.getElementById('st').select(); };
@@ -2265,6 +2434,8 @@ var ACTS = {
   settingsAbout: formAbout,
   setTheme: function (b) { S.settings.theme = b.dataset.th; save(); applyTheme(); formAppearance(); },
   setAccent: function (b) { S.settings.accentColor = b.dataset.hex || ''; save(); applyAccent(); formAppearance(); },
+  setSettingsLayout: function (b) { S.settings.settingsLayout = b.dataset.mode === 'grid' ? 'grid' : 'list'; save(); formSettings(); },
+  pcat: function (b) { ui.pcat = b.dataset.cat || ''; render(); },
   saveReminder: function () {
     var onEl = document.getElementById('reminderOn'), timeEl = document.getElementById('reminderTime');
     S.settings.dailyReminder = !!(onEl && onEl.checked);
@@ -2274,6 +2445,14 @@ var ACTS = {
     save(); applyReminderSchedule(); formNotifications(); toast(t('form.settingsSaved'));
   },
   removeLogo: function () { S.settings.logo = ''; save(); formProfile(); toast(t('settings.logoRemoved')); },
+  saveAutoBackup: function () {
+    var onEl = document.getElementById('autoBackupOn');
+    S.settings.autoBackup = !!(onEl && onEl.checked);
+    save();
+    if (S.settings.autoBackup) autoBackupNow().then(function () { formBackup(); });
+    else formBackup();
+    toast(t('form.settingsSaved'));
+  },
   setPin: formSetPin,
   changePin: formSetPin,
   disablePin: function () { setPin(''); closeSheet(); formSecurity(); toast(t('pin.disabled')); },
@@ -2361,6 +2540,7 @@ function startApp() {
   syncBrand();
   render();
   if (S.settings.dailyReminder) applyReminderSchedule();
+  maybeAutoBackup();
 }
 if (isActivated()) { startApp(); if (pinEnabled()) renderLockScreen(); } else { renderActivateScreen(); }
 setTimeout(function () {

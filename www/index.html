@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.11.0';
+var APP_VERSION = '1.11.1';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -1488,6 +1488,28 @@ function receiptPrintHtml(inv) {
     (inv.method === 'credit' ? row(t('receipt.paidAmount'), '<bdi dir="ltr">' + fmtNum(inv.paid) + '</bdi> ' + curSuffix()) + row(t('receipt.remaining'), '<bdi dir="ltr">' + fmtNum(inv.total - inv.paid) + '</bdi> ' + curSuffix()) : '') +
     '<hr><div style="text-align:center">' + t('receipt.thanks') + '</div></div>';
 }
+/* the decorative barcode bar under the invoice number: built from individual bar <div>s with solid
+   backgrounds instead of a single CSS repeating-linear-gradient. A real printer renders the page's
+   actual CSS, so the gradient used to look fine there - but sharing as a JPG/PDF rasterizes the
+   page through html2canvas first, and that library doesn't reliably paint repeating-linear-gradient
+   backgrounds (this is exactly why the barcode printed correctly but vanished when shared). Solid
+   background-color bars are something html2canvas has always rendered correctly throughout the rest
+   of this invoice (table borders, shaded cells, etc.), so that's what this builds instead. The
+   pattern is seeded from the invoice number, so it stays visually consistent for the same invoice
+   rather than reshuffling on every render - it was never a scannable code, just a decorative bar. */
+function decorativeBarcode(seed) {
+  var s = String(seed || '1');
+  var h = 0;
+  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  var bars = '';
+  for (var j = 0; j < 44; j++) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    var w = 1 + (h % 3);
+    var on = ((h >>> 3) % 5) !== 0;
+    bars += '<div style="flex:0 0 ' + w + 'px;width:' + w + 'px;height:100%;background:' + (on ? '#000' : '#fff') + '"></div>';
+  }
+  return '<div style="height:24px;width:130px;margin-top:4px;display:flex;align-items:stretch;overflow:hidden">' + bars + '</div>';
+}
 /* the formal tax-invoice / proforma layout, modeled on a real Algerian "Facture"/"Facture proforma"
    template: a two-column letterhead (seller block / client block), a big centered title, the
    invoice number with a decorative barcode-style bar, a 5-column HT/TVA/TTC table, amount-in-words
@@ -1526,7 +1548,7 @@ function officialPrintHtml(inv, maxWidth) {
   var stamp = stampDuty(inv);
   var netToPay = inv.total + stamp;
   var totalsRow = function (a, b2, bold) { return '<tr' + (bold ? ' style="font-weight:700"' : '') + '><td style="padding:4px 10px;border-bottom:1px solid #ddd">' + a + '</td><td style="padding:4px 10px;border-bottom:1px solid #ddd;text-align:end">' + b2 + '</td></tr>'; };
-  var barcode = '<div style="height:24px;width:130px;margin-top:4px;background:repeating-linear-gradient(90deg,#000 0,#000 2px,#fff 2px,#fff 4px)"></div>';
+  var barcode = decorativeBarcode(inv.number);
   return '<div dir="' + (ar ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;width:100%;max-width:' + (maxWidth || '480px') + ';margin:0 auto;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between;gap:14px;font-size:11px;line-height:1.6">' +
     '<div style="text-align:start">' + (S.settings.logo ? '<img src="' + S.settings.logo + '" style="max-height:48px;max-width:140px;display:block;margin-bottom:4px">' : '') + '<b style="font-size:15px">' + esc(S.settings.shop) + '</b>' + (legal.length ? '<div>' + legal.join('</div><div>') + '</div>' : '') + '</div>' +

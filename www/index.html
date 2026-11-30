@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.11.2';
+var APP_VERSION = '1.11.4';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -1498,20 +1498,26 @@ function receiptPrintHtml(inv) {
    pattern is seeded from the invoice number, so it stays visually consistent for the same invoice
    rather than reshuffling on every render - it was never a scannable code, just a decorative bar. */
 function decorativeBarcode(seed) {
-  // no flexbox here on purpose: it's what made the bars balloon to the wrong size (flex cross-axis
-  // stretch isn't reliably computed by html2canvas, and apparently not by every Android WebView
-  // either) - plain inline-block spans with an explicit pixel height behave the same everywhere
+  // third attempt, and this time deliberately avoiding ANY CSS layout algorithm for the bars -
+  // no flexbox (cross-axis stretch isn't reliable everywhere), no inline-block/font-size:0 trick
+  // (its width calculation isn't reliable everywhere either, which is what cut the bars short
+  // last time). Every bar below is a plain absolutely-positioned rectangle at a literal pixel
+  // offset inside a fixed-size container - there is no layout math left for any renderer to get
+  // wrong, since "draw a black rectangle at this exact x,y,w,h" is the one thing every renderer
+  // (a real printer's WebView, html2canvas, anything) implements identically.
   var s = String(seed || '1');
   var h = 0;
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  var bars = '';
-  for (var j = 0; j < 44; j++) {
+  var maxW = 130, barH = 22, x = 0, bars = '';
+  while (x < maxW) {
     h = (h * 1103515245 + 12345) >>> 0;
-    var w = 1 + (h % 3);
-    var on = ((h >>> 3) % 5) !== 0;
-    bars += '<span style="display:inline-block;vertical-align:top;width:' + w + 'px;height:22px;background:' + (on ? '#000' : '#fff') + '"></span>';
+    var w = 3 + (h % 4);
+    if (x + w > maxW) w = maxW - x;
+    var on = ((h >>> 3) % 2) === 0;
+    if (on) bars += '<div style="position:absolute;left:' + x + 'px;top:0;width:' + w + 'px;height:' + barH + 'px;background:#000"></div>';
+    x += w;
   }
-  return '<div style="height:22px;width:130px;margin-top:4px;font-size:0;line-height:0;white-space:nowrap;overflow:hidden">' + bars + '</div>';
+  return '<div style="position:relative;width:' + maxW + 'px;height:' + barH + 'px;margin-top:4px;background:#fff">' + bars + '</div>';
 }
 /* the formal tax-invoice / proforma layout, modeled on a real Algerian "Facture"/"Facture proforma"
    template: a two-column letterhead (seller block / client block), a big centered title, the

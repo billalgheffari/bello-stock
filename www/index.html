@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.11.1';
+var APP_VERSION = '1.11.2';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -1498,6 +1498,9 @@ function receiptPrintHtml(inv) {
    pattern is seeded from the invoice number, so it stays visually consistent for the same invoice
    rather than reshuffling on every render - it was never a scannable code, just a decorative bar. */
 function decorativeBarcode(seed) {
+  // no flexbox here on purpose: it's what made the bars balloon to the wrong size (flex cross-axis
+  // stretch isn't reliably computed by html2canvas, and apparently not by every Android WebView
+  // either) - plain inline-block spans with an explicit pixel height behave the same everywhere
   var s = String(seed || '1');
   var h = 0;
   for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -1506,9 +1509,9 @@ function decorativeBarcode(seed) {
     h = (h * 1103515245 + 12345) >>> 0;
     var w = 1 + (h % 3);
     var on = ((h >>> 3) % 5) !== 0;
-    bars += '<div style="flex:0 0 ' + w + 'px;width:' + w + 'px;height:100%;background:' + (on ? '#000' : '#fff') + '"></div>';
+    bars += '<span style="display:inline-block;vertical-align:top;width:' + w + 'px;height:22px;background:' + (on ? '#000' : '#fff') + '"></span>';
   }
-  return '<div style="height:24px;width:130px;margin-top:4px;display:flex;align-items:stretch;overflow:hidden">' + bars + '</div>';
+  return '<div style="height:22px;width:130px;margin-top:4px;font-size:0;line-height:0;white-space:nowrap;overflow:hidden">' + bars + '</div>';
 }
 /* the formal tax-invoice / proforma layout, modeled on a real Algerian "Facture"/"Facture proforma"
    template: a two-column letterhead (seller block / client block), a big centered title, the

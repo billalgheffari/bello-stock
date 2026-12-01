@@ -173,9 +173,9 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.12.0';
+var APP_VERSION = '1.13.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
-var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '' };
+var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '', purQ: '', purCart: [], purSup: '', purMethod: 'cash', purPaid: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
 function applyLangAttrs() {
   var l = lang();
@@ -507,6 +507,21 @@ var STR = {
   'party.alsoCustomer': { ar: 'هو أيضًا عميل عندك', fr: 'C’est aussi un de vos clients', en: 'Also one of your customers' },
   'party.openAsSupplier': { ar: 'فتح كمورد ←', fr: 'Ouvrir comme fournisseur ←', en: 'Open as supplier ←' },
   'party.openAsCustomer': { ar: 'فتح كعميل ←', fr: 'Ouvrir comme client ←', en: 'Open as customer ←' },
+  'titles.purchase': { ar: 'شراء', fr: 'Achat', en: 'Purchase' },
+  'home.purchase': { ar: 'شراء', fr: 'Achat', en: 'Purchase' },
+  'purchase.supplier': { ar: 'المورد', fr: 'Fournisseur', en: 'Supplier' },
+  'purchase.chooseSupplier': { ar: 'اختر المورد', fr: 'Choisir le fournisseur', en: 'Choose supplier' },
+  'purchase.chooseSupplierErr': { ar: 'اختر المورد أولًا', fr: 'Choisissez d’abord le fournisseur', en: 'Choose the supplier first' },
+  'purchase.emptyCartErr': { ar: 'سلة الشراء فارغة', fr: 'Le panier d’achat est vide', en: 'The purchase cart is empty' },
+  'purchase.cart': { ar: 'سلة الشراء', fr: 'Panier d’achat', en: 'Purchase cart' },
+  'purchase.emptyCart': { ar: 'اضغط على منتج ليدخل سلة الشراء', fr: 'Touchez un produit pour l’ajouter au panier d’achat', en: 'Tap a product to add it to the purchase cart' },
+  'purchase.unitCost': { ar: 'سعر الشراء للوحدة', fr: 'Prix d’achat unitaire', en: 'Unit purchase price' },
+  'purchase.clear': { ar: 'إفراغ سلة الشراء', fr: 'Vider le panier d’achat', en: 'Clear purchase cart' },
+  'purchase.save': { ar: 'تسجيل الشراء', fr: 'Enregistrer l’achat', en: 'Save purchase' },
+  'purchase.invoiceNo': { ar: 'فاتورة شراء', fr: 'Facture d’achat', en: 'Purchase invoice' },
+  'purchase.recorded': { ar: 'تم تسجيل الشراء، وزاد المخزون', fr: 'Achat enregistré, le stock a été augmenté', en: 'Purchase recorded, stock increased' },
+  'purchase.total': { ar: 'إجمالي الشراء', fr: 'Total de l’achat', en: 'Purchase total' },
+  'fund.purchase': { ar: 'شراء بضاعة', fr: 'Achat de marchandise', en: 'Goods purchase' },
   'cash.title': { ar: 'الصندوق (النقد فقط)', fr: 'Caisse (espèces uniquement)', en: 'Cash box (cash only)' },
   'cash.in': { ar: 'إيداع', fr: 'Dépôt', en: 'Deposit' },
   'cash.out': { ar: 'سحب', fr: 'Retrait', en: 'Withdrawal' },
@@ -909,11 +924,11 @@ function norm(s) {
 function seed() {
   var st = {
     settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '', settingsLayout: 'list', autoBackup: true, lastAutoBackup: 0 },
-    seq: { id: 0, inv: 0 },
+    seq: { id: 0, inv: 0, purch: 0 },
     products: [],
     customers: [],
     suppliers: [],
-    invoices: [], stock: [], ledger: [], fund: [], expenses: [], returns: []
+    invoices: [], purchases: [], stock: [], ledger: [], fund: [], expenses: [], returns: []
   };
   return st;
 }
@@ -921,12 +936,14 @@ function normalizeState(o) {
   if (!o || !Array.isArray(o.products) || !Array.isArray(o.customers)) return null;
   if (!Array.isArray(o.suppliers)) o.suppliers = [];
   if (!Array.isArray(o.invoices)) o.invoices = [];
+  if (!Array.isArray(o.purchases)) o.purchases = [];
   if (!Array.isArray(o.stock)) o.stock = [];
   if (!Array.isArray(o.ledger)) o.ledger = [];
   if (!Array.isArray(o.fund)) o.fund = [];
   if (!Array.isArray(o.expenses)) o.expenses = [];
   if (!Array.isArray(o.returns)) o.returns = [];
-  if (!o.seq) o.seq = { id: 0, inv: 0 };
+  if (!o.seq) o.seq = { id: 0, inv: 0, purch: 0 };
+  if (o.seq.purch == null) o.seq.purch = 0;
   if (!o.settings) o.settings = { includeTax: true, shop: '' };
   if (!o.settings.lang) o.settings.lang = 'ar';
   if (!o.settings.country) o.settings.country = 'DZ';
@@ -1159,6 +1176,44 @@ function createSale(o) {
   save();
   return inv;
 }
+/* ---------- purchases: buying stock in from a supplier. Unlike a sale, the unit price is typed
+   in by hand for every line (what was actually paid that time), not pulled from the product's
+   fixed sell price - and it also updates the product's own cost price going forward. ---------- */
+function addProductToPurchaseCart(id) {
+  var l = ui.purCart.find(function (c) { return c.pid === id; });
+  if (l) l.qty++; else { var p = prod(id); ui.purCart.push({ pid: id, qty: 1, price: p ? p.cost : 0 }); }
+  purCartInto();
+}
+function purchaseLines(cart) {
+  return cart.map(function (c) {
+    var p = prod(c.pid), qm = Math.round(c.qty * 1000), price = c.price || 0;
+    return { pid: p.id, name: p.name, qty: qm, price: price, total: divRound(qm * price, 1000) };
+  });
+}
+function createPurchase(o) {
+  if (!o.supplierId) throw new Error(t('purchase.chooseSupplierErr'));
+  var lines = purchaseLines(o.cart);
+  if (!lines.length) throw new Error(t('purchase.emptyCartErr'));
+  var total = 0; lines.forEach(function (l) { total += l.total; });
+  var paid = o.paid;
+  if (o.method === 'credit') {
+    if (paid < 0 || paid > total) throw new Error(t('sale.paidAmountErr'));
+  } else paid = total;
+  var ts = Date.now(), id = nid(), number = ++S.seq.purch;
+  var pur = { id: id, number: number, supplierId: o.supplierId, ts: ts, method: o.method, total: total, paid: paid, lines: lines };
+  S.purchases.push(pur);
+  lines.forEach(function (l) {
+    if (l.qty > 0) S.stock.push({ pid: l.pid, qty: l.qty, kind: 'purchase', doc: id, ts: ts });
+    var p = prod(l.pid); if (p) p.cost = l.price;
+  });
+  if (o.method === 'credit') {
+    S.ledger.push({ sid: o.supplierId, ts: ts, kind: 'purchase', amount: total, doc: id, note: t('purchase.invoiceNo') + ' ' + number });
+    if (paid > 0) S.ledger.push({ sid: o.supplierId, ts: ts, kind: 'payment', amount: -paid, doc: id, note: t('party.recordPayment') });
+  }
+  if (paid > 0) S.fund.push({ ts: ts, kind: 'purchase', method: o.method === 'credit' ? 'cash' : o.method, amount: -paid, doc: id, note: t('purchase.invoiceNo') + ' ' + number });
+  save();
+  return pur;
+}
 /* ---------- returns: partial or full refund of a past sale. Restocks the returned qty and
    credits either the customer's ledger (if the original sale was on credit) or the cash fund
    (as a negative 'refund' entry) depending on how that sale was paid. Each line remembers how
@@ -1254,6 +1309,7 @@ function deleteProduct(pid) { S.products = S.products.filter(function (p) { retu
 /* ---------- ui ---------- */
 var ICONS = {
   sale: '<path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L19 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>',
+  purchase: '<path d="M3 4h2l2.2 10.2a1 1 0 0 0 1 .8h8.6a1 1 0 0 0 1-.8L19 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/><path d="M12 7v4M10 9h4"/>',
   products: '<path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
   customers: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.5a3 3 0 0 1 0 5.6M18.5 14.2c1.6.8 2.5 2.4 2.5 4.8"/>',
   suppliers: '<path d="M4 17V7l6-3 6 3v10"/><path d="M4 17h16M8 17v-5h4v5"/><circle cx="18" cy="16" r="2.6"/>',
@@ -1271,7 +1327,7 @@ var ICONS = {
   listview: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   gridview: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>'
 };
-var TITLES = { sale: 'titles.sale', products: 'titles.products', customers: 'titles.customers', cash: 'titles.cash', reports: 'titles.reports' };
+var TITLES = { sale: 'titles.sale', purchase: 'titles.purchase', products: 'titles.products', customers: 'titles.customers', cash: 'titles.cash', reports: 'titles.reports' };
 
 function syncBrand() {
   var el = document.getElementById('brandSub');
@@ -1365,7 +1421,7 @@ function alertsBanner() {
 }
 function tabHome() {
   var items = [
-    ['sale', 'home.sale', 'sale'], ['products', 'home.products', 'products'],
+    ['sale', 'home.sale', 'sale'], ['purchase', 'home.purchase', 'purchase'], ['products', 'home.products', 'products'],
     ['customers', 'home.customers', 'customers'], ['suppliers', 'home.suppliers', 'suppliers'],
     ['expense', 'home.expense', 'expense'], ['cash', 'home.cash', 'cash'], ['reports', 'home.reports', 'reports'],
     ['settings', 'settings.title', 'settings']
@@ -1379,8 +1435,9 @@ function tabHome() {
 function render() {
   renderHeader();
   var main = document.getElementById('main');
-  main.innerHTML = { home: tabHome, sale: tabSale, products: tabProducts, customers: tabCustomers, cash: tabCash, reports: tabReports }[ui.tab]();
+  main.innerHTML = { home: tabHome, sale: tabSale, purchase: tabPurchase, products: tabProducts, customers: tabCustomers, cash: tabCash, reports: tabReports }[ui.tab]();
   if (ui.tab === 'sale') { gridInto(); cartInto(); }
+  if (ui.tab === 'purchase') { purGridInto(); purCartInto(); }
   if (ui.tab === 'products') listProducts();
   if (ui.tab === 'customers') { if (ui.partyTab === 'suppliers') listSuppliers(); else listCustomers(); }
 }
@@ -1451,6 +1508,48 @@ function cartInto() {
     (discAmt ? '<div class="row"><span class="grow muted">' + t('sale.discount') + '</span><span class="bad">&minus;' + m(discAmt) + '</span></div>' : '') +
     '<div class="totalbar"><span class="muted">' + t('sale.total') + '</span><span class="big">' + m(netTotal) + '</span></div></div>' +
     '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="clear">' + t('sale.clear') + '</button><button type="button" class="btn primary" data-act="save" style="flex:2">' + t('sale.saveSale') + '</button></div>';
+  el.innerHTML = html;
+}
+/* --- purchase (restocking from a supplier) --- */
+function tabPurchase() {
+  return '<label class="f" for="pSup" style="margin-top:4px">' + t('purchase.supplier') + '</label><select id="pSup"><option value="">' + t('purchase.chooseSupplier') + '</option>' +
+    S.suppliers.map(function (s) { return '<option value="' + s.id + '"' + (String(s.id) === ui.purSup ? ' selected' : '') + '>' + esc(s.name) + '</option>'; }).join('') + '</select>' +
+    '<label class="f" for="pitemq">' + t('sale.searchLabel') + '</label>' +
+    '<div style="display:flex;gap:8px"><input id="pitemq" type="search" placeholder="' + t('sale.searchPh') + '" autocomplete="off" style="flex:1" value="' + esc(ui.purQ) + '">' +
+    '<button type="button" class="btn" data-act="scanPurchase" style="white-space:nowrap">' + t('sale.scanBtn') + '</button></div>' +
+    '<div class="pgrid" id="pgrid"></div>' +
+    '<h2 class="sec">' + t('purchase.cart') + '</h2><div id="pcart"></div>';
+}
+function purGridInto() {
+  var q = norm(ui.purQ), list = S.products.filter(function (p) { return !q || norm(p.name).indexOf(q) !== -1; });
+  document.getElementById('pgrid').innerHTML = list.length ? list.map(function (p) {
+    var st = stockOf(p.id);
+    return '<button type="button" class="pbtn" data-act="addP" data-id="' + p.id + '"><span class="pn">' + esc(p.name) + '</span><span class="pp">' + m(p.cost) + '</span><span class="ps">' + t('sale.stock') + ': ' + qtyTxt(st) + '</span></button>';
+  }).join('') : '<div class="empty" style="grid-column:1/-1">' + t('sale.noProduct') + '</div>';
+}
+function purCartInto() {
+  var el = document.getElementById('pcart');
+  if (!ui.purCart.length) { el.innerHTML = '<div class="card empty">' + t('purchase.emptyCart') + '</div>'; return; }
+  var lines = purchaseLines(ui.purCart), total = 0;
+  lines.forEach(function (l) { total += l.total; });
+  var html = '<div class="card">' + lines.map(function (l, i) {
+    var c = ui.purCart[i], p = prod(l.pid);
+    var qtyCtrl = (p && p.byWeight)
+      ? '<input type="number" inputmode="decimal" class="num" data-pqtyinput data-i="' + i + '" min="0.001" step="0.001" value="' + c.qty + '" style="width:76px;text-align:center">'
+      : '<div class="stepper"><button type="button" data-act="decP" data-i="' + i + '" aria-label="' + t('sale.dec') + '">&minus;</button><span class="q num">' + c.qty + '</span><button type="button" data-act="incP" data-i="' + i + '" aria-label="' + t('sale.inc') + '">+</button></div>';
+    return '<div class="row" style="flex-wrap:wrap"><div class="grow" style="min-width:100%"><div class="name">' + esc(l.name) + '</div></div>' +
+      '<input type="number" inputmode="decimal" class="num" data-ppriceinput data-i="' + i + '" min="0" step="0.01" value="' + (c.price / 100) + '" style="width:92px;text-align:center" aria-label="' + t('purchase.unitCost') + '" title="' + t('purchase.unitCost') + '">' +
+      qtyCtrl +
+      '<div class="end" style="min-width:76px"><b>' + m(l.total) + '</b></div></div>';
+  }).join('') + '</div>';
+  html += '<div class="card" style="margin-top:10px"><div style="padding:12px 14px">' +
+    '<label class="f" style="margin-top:0">' + t('sale.payMethod') + '</label><div class="seg" role="group" aria-label="' + t('sale.payMethod') + '">' +
+    METHOD_KEYS.map(function (k) { return '<button type="button" data-act="methodP" data-m="' + k + '" aria-pressed="' + (ui.purMethod === k) + '">' + methodLabel(k) + '</button>'; }).join('') + '</div>';
+  if (ui.purMethod === 'credit') {
+    html += '<label class="f" for="pPaid">' + t('sale.paidNow') + ' (' + curSuffix() + ')</label><input id="pPaid" type="number" inputmode="decimal" min="0" step="0.01" value="' + esc(ui.purPaid) + '">';
+  }
+  html += '</div><div class="totalbar"><span class="muted">' + t('purchase.total') + '</span><span class="big">' + m(total) + '</span></div></div>' +
+    '<div class="actions" style="margin-top:12px"><button type="button" class="btn" data-act="clearP">' + t('purchase.clear') + '</button><button type="button" class="btn primary" data-act="saveP" style="flex:2">' + t('purchase.save') + '</button></div>';
   el.innerHTML = html;
 }
 function receiptText(inv) {
@@ -2452,6 +2551,27 @@ var ACTS = {
       cartInto(); gridInto(); showReceipt(inv);
     } catch (e) { toast(e.message); }
   },
+  addP: function (b) { addProductToPurchaseCart(+b.dataset.id); },
+  scanPurchase: function () {
+    scanBarcode().then(function (val) {
+      var p = prodByBarcode(val);
+      if (!p) { toast(t('sale.barcodeNotFound')); return; }
+      addProductToPurchaseCart(p.id);
+      toast(p.name);
+    }).catch(function (err) { toast((err && err.message) || t('barcode.unsupported')); });
+  },
+  incP: function (b) { ui.purCart[+b.dataset.i].qty++; purCartInto(); },
+  decP: function (b) { var l = ui.purCart[+b.dataset.i]; l.qty--; if (l.qty <= 0) ui.purCart.splice(+b.dataset.i, 1); purCartInto(); },
+  clearP: function () { ui.purCart = []; ui.purPaid = ''; purCartInto(); },
+  methodP: function (b) { ui.purMethod = b.dataset.m; purCartInto(); },
+  saveP: function () {
+    var paidEl = document.getElementById('pPaid'); if (paidEl) ui.purPaid = paidEl.value;
+    try {
+      var pur = createPurchase({ cart: ui.purCart, method: ui.purMethod, supplierId: ui.purSup ? +ui.purSup : null, paid: ui.purMethod === 'credit' ? toCents(ui.purPaid) : 0 });
+      ui.purCart = []; ui.purPaid = ''; ui.purSup = ''; ui.purMethod = 'cash';
+      render(); toast(t('purchase.recorded') + ' · ' + t('purchase.invoiceNo') + ' ' + pur.number);
+    } catch (e) { toast(e.message); }
+  },
   newProduct: formProduct,
   newCustomer: formCustomer,
   restock: function (b) { var p = prod(+b.dataset.id); formAmount(t('products.restockTitle') + ': ' + p.name, 'restock', '', b.dataset.id); document.querySelector('label[for=amount]').textContent = t('products.qtyReceived'); },
@@ -2561,7 +2681,7 @@ var ACTS = {
   changePin: formSetPin,
   disablePin: function () { setPin(''); closeSheet(); formSecurity(); toast(t('pin.disabled')); },
   reset: formResetConfirm,
-  confirmReset: function () { S = seed(); ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; save(); closeSheet(); applyLangAttrs(); applyTheme(); applyAccent(); render(); toast(t('reports.resetDone')); },
+  confirmReset: function () { S = seed(); ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; ui.purCart = []; ui.purSup = ''; ui.purPaid = ''; ui.purMethod = 'cash'; save(); closeSheet(); applyLangAttrs(); applyTheme(); applyAccent(); render(); toast(t('reports.resetDone')); },
   openReturn: function (b) { formReturn(+b.dataset.id); },
   confirmReturn: function (b) {
     var invId = +b.dataset.id;
@@ -2584,7 +2704,7 @@ var ACTS = {
   confirmImport: function () {
     if (!_pendingImport) return;
     S = _pendingImport; _pendingImport = null;
-    ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash';
+    ui.cart = []; ui.cust = ''; ui.paid = ''; ui.method = 'cash'; ui.purCart = []; ui.purSup = ''; ui.purPaid = ''; ui.purMethod = 'cash';
     save(); closeSheet(); applyLangAttrs(); applyTheme(); applyAccent(); render(); toast(t('settings.importDone'));
   }
 };
@@ -2599,13 +2719,30 @@ document.addEventListener('input', function (e) {
   else if (id === 'cq') { ui.cq = e.target.value; listCustomers(); }
   else if (id === 'sq') { ui.sq = e.target.value; listSuppliers(); }
   else if (id === 'paid') { ui.paid = e.target.value; }
+  else if (id === 'pitemq') { ui.purQ = e.target.value; purGridInto(); }
+  else if (id === 'pPaid') { ui.purPaid = e.target.value; }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'custSel') ui.cust = e.target.value; });
+document.addEventListener('change', function (e) { if (e.target.id === 'pSup') ui.purSup = e.target.value; });
 document.addEventListener('change', function (e) {
   if (e.target.hasAttribute && e.target.hasAttribute('data-qtyinput')) {
     var i = +e.target.dataset.i, v = parseFloat(e.target.value);
     if (!(v > 0)) ui.cart.splice(i, 1); else ui.cart[i].qty = v;
     cartInto();
+  }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.hasAttribute && e.target.hasAttribute('data-pqtyinput')) {
+    var i = +e.target.dataset.i, v = parseFloat(e.target.value);
+    if (!(v > 0)) ui.purCart.splice(i, 1); else ui.purCart[i].qty = v;
+    purCartInto();
+  }
+});
+document.addEventListener('change', function (e) {
+  if (e.target.hasAttribute && e.target.hasAttribute('data-ppriceinput')) {
+    var i = +e.target.dataset.i, v = parseFloat(e.target.value);
+    ui.purCart[i].price = toCents(isFinite(v) ? v : 0);
+    purCartInto();
   }
 });
 document.addEventListener('change', function (e) { if (e.target.id === 'discVal') { ui.discountValue = e.target.value; cartInto(); } });

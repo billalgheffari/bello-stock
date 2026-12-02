@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.15.0';
+var APP_VERSION = '1.16.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '', purQ: '', purCart: [], purSup: '', purMethod: 'cash', purPaid: '', saleBranch: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -268,6 +268,8 @@ var STR = {
   'home.reports': { ar: 'التقارير', fr: 'Rapports', en: 'Reports' },
   'settings.title': { ar: 'الإعدادات', fr: 'Paramètres', en: 'Settings' },
   'settings.shop': { ar: 'اسم المحل (يظهر في الإيصال)', fr: 'Nom du magasin (affiché sur le reçu)', en: 'Shop name (shown on the receipt)' },
+  'settings.activity': { ar: 'نوع النشاط (اختياري، يظهر في الفاتورة)', fr: 'Type d’activité (optionnel, affiché sur la facture)', en: 'Business activity (optional, shown on the invoice)' },
+  'settings.activityPh': { ar: 'مثال: بيع تجزئة لعتاد الإعلام الآلي', fr: 'Ex : Vente détail matériel informatique', en: 'e.g. Retail of computer equipment' },
   'settings.phone': { ar: 'رقم الهاتف (يظهر في الإيصال)', fr: 'Numéro de téléphone (affiché sur le reçu)', en: 'Phone number (shown on the receipt)' },
   'settings.address': { ar: 'عنوان المحل (يظهر في الإيصال)', fr: 'Adresse du magasin (affichée sur le reçu)', en: 'Shop address (shown on the receipt)' },
   'settings.lang': { ar: 'اللغة', fr: 'Langue', en: 'Language' },
@@ -940,7 +942,7 @@ function norm(s) {
 }
 function seed() {
   var st = {
-    settings: { includeTax: true, shop: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '', settingsLayout: 'list', autoBackup: true, lastAutoBackup: 0 },
+    settings: { includeTax: true, shop: '', activity: '', phone: '', address: '', rc: '', nif: '', nis: '', art: '', stampDutyRate: '', lang: 'ar', country: 'DZ', currency: 'DZD', theme: 'system', accentColor: '', dailyReminder: false, reminderHour: 9, reminderMinute: 0, logo: '', settingsLayout: 'list', autoBackup: true, lastAutoBackup: 0 },
     seq: { id: 0, inv: 0, purch: 0 },
     products: [],
     customers: [],
@@ -968,6 +970,7 @@ function normalizeState(o) {
   if (!o.settings.country) o.settings.country = 'DZ';
   if (!o.settings.currency) o.settings.currency = 'DZD';
   if (o.settings.phone == null) o.settings.phone = '';
+  if (o.settings.activity == null) o.settings.activity = '';
   if (o.settings.address == null) o.settings.address = '';
   if (o.settings.rc == null) o.settings.rc = '';
   if (o.settings.nif == null) o.settings.nif = '';
@@ -984,7 +987,7 @@ function normalizeState(o) {
   if (o.settings.autoBackup == null) o.settings.autoBackup = true;
   if (o.settings.lastAutoBackup == null) o.settings.lastAutoBackup = 0;
   o.customers.forEach(function (c) { if (c.linkedSupplierId == null) c.linkedSupplierId = null; });
-  o.suppliers.forEach(function (s) { if (s.linkedCustomerId == null) s.linkedCustomerId = null; });
+  o.suppliers.forEach(function (s) { if (s.linkedCustomerId == null) s.linkedCustomerId = null; if (s.activity == null) s.activity = ''; });
   return o;
 }
 function load() {
@@ -1621,6 +1624,7 @@ function officialText(inv) {
   var cur = curSuffix();
   var bh = branchHeaderInfo(inv);
   var header = [bh.shop];
+  if (S.settings.activity) header.push(S.settings.activity);
   if (bh.phone) header.push(iso(bh.phone));
   if (bh.address) header.push(bh.address);
   if (S.settings.rc) header.push(t('settings.rc') + ': ' + S.settings.rc);
@@ -1758,7 +1762,7 @@ function officialPrintHtml(inv, maxWidth) {
   var barcode = decorativeBarcode(inv.number);
   return '<div dir="' + (ar ? 'rtl' : 'ltr') + '" style="font-family:Arial,sans-serif;width:100%;max-width:' + (maxWidth || '480px') + ';margin:0 auto;font-size:13px">' +
     '<div style="display:flex;justify-content:space-between;gap:14px;font-size:11px;line-height:1.6">' +
-    '<div style="text-align:start">' + (S.settings.logo ? '<img src="' + S.settings.logo + '" style="max-height:48px;max-width:140px;display:block;margin-bottom:4px">' : '') + '<b style="font-size:15px">' + esc(bh.shop) + '</b>' + (legal.length ? '<div>' + legal.join('</div><div>') + '</div>' : '') + '</div>' +
+    '<div style="text-align:start">' + (S.settings.logo ? '<img src="' + S.settings.logo + '" style="max-height:48px;max-width:140px;display:block;margin-bottom:4px">' : '') + '<b style="font-size:15px">' + esc(bh.shop) + '</b>' + (S.settings.activity ? '<div style="font-size:12px">' + esc(S.settings.activity) + '</div>' : '') + (legal.length ? '<div>' + legal.join('</div><div>') + '</div>' : '') + '</div>' +
     '<div style="text-align:end"><b>' + t('receipt.client') + ':</b><div>' + (c ? esc(c.name) : t('receipt.walkIn')) + '</div>' + (c && c.phone ? '<div><bdi dir="ltr">' + esc(c.phone) + '</bdi></div>' : '') + '</div>' +
     '</div>' +
     '<div style="text-align:center;margin-top:10px"><b style="font-size:21px">' + docTitle(inv.docType) + '</b></div>' +
@@ -2138,7 +2142,9 @@ function linkedPartyCardHtml(kind, linkedId) {
 }
 function showSupplier(sid) {
   var s = supplier(sid), b = balanceOfSupplier(sid), rows = statementRowsParty('sid', sid).reverse();
-  var h = '<div class="card stat"><div class="k">' + (b > 0 ? t('party.weOweFull') : b < 0 ? t('party.overpaidFull') : t('party.balance')) + '</div><div class="v ' + (b > 0 ? 'bad' : '') + '">' + m(Math.abs(b)) + '</div></div>' +
+  var info = (s.activity ? '<div class="sub" style="text-align:start">' + esc(s.activity) + '</div>' : '');
+  var h = (info ? '<div style="margin-bottom:10px">' + info + '</div>' : '') +
+    '<div class="card stat"><div class="k">' + (b > 0 ? t('party.weOweFull') : b < 0 ? t('party.overpaidFull') : t('party.balance')) + '</div><div class="v ' + (b > 0 ? 'bad' : '') + '">' + m(Math.abs(b)) + '</div></div>' +
     linkedPartyCardHtml('customer', s.linkedCustomerId) +
     '<div class="actions" style="margin-top:10px"><button type="button" class="btn primary" data-act="supplierPayment" data-id="' + sid + '">' + t('party.recordPayment') + '</button><button type="button" class="btn" data-act="supplierDebt" data-id="' + sid + '">' + t('party.recordInvoice') + '</button>' +
     '<button type="button" class="btn" data-act="editSupplier" data-id="' + sid + '">' + t('party.edit') + '</button></div>' +
@@ -2278,13 +2284,16 @@ function formAmount(title, kind, extra, hidden) {
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
 }
 function formSupplier() {
-  openSheet(t('form.supplierNew'), '<form data-form="supplier">' + field('name', t('form.name'), 'type="text" required autocomplete="off"') + field('phone', t('form.phone'), 'type="tel" inputmode="tel" autocomplete="off"') +
+  openSheet(t('form.supplierNew'), '<form data-form="supplier">' + field('name', t('form.name'), 'type="text" required autocomplete="off"') +
+    field('activity', t('settings.activity'), 'type="text" autocomplete="off" placeholder="' + esc(t('settings.activityPh')) + '"') +
+    field('phone', t('form.phone'), 'type="tel" inputmode="tel" autocomplete="off"') +
     field('debt', t('form.priorDebtOwed') + ' (' + curSuffix() + ')', 'type="number" inputmode="decimal" min="0" step="0.01" value="0"') +
     linkSelectHtml('linkCustomer', t('party.linkCustomer'), S.customers, null) +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('form.saveSupplier') + '</button></div></form>');
 }
 function formEditSupplier(s) {
   openSheet(t('form.supplierEdit'), '<form data-form="editSupplier" data-id="' + s.id + '">' + field('name', t('form.name'), 'type="text" required autocomplete="off" value="' + esc(s.name) + '"') +
+    field('activity', t('settings.activity'), 'type="text" autocomplete="off" placeholder="' + esc(t('settings.activityPh')) + '" value="' + esc(s.activity || '') + '"') +
     field('phone', t('form.phone'), 'type="tel" inputmode="tel" autocomplete="off" value="' + esc(s.phone || '') + '"') +
     linkSelectHtml('linkCustomer', t('party.linkCustomer'), S.customers, s.linkedCustomerId || null) +
     '<div class="actions" style="margin-top:16px"><button class="btn primary" type="submit">' + t('common.save') + '</button></div></form>');
@@ -2345,6 +2354,7 @@ function formProfile() {
     '</div>' +
     '<form data-form="settingsProfile">' +
     field('shop', t('settings.shop'), 'type="text" autocomplete="off" value="' + esc(S.settings.shop || '') + '"') +
+    field('activity', t('settings.activity'), 'type="text" autocomplete="off" placeholder="' + esc(t('settings.activityPh')) + '" value="' + esc(S.settings.activity || '') + '"') +
     field('phone', t('settings.phone'), 'type="tel" inputmode="tel" autocomplete="off" value="' + esc(S.settings.phone || '') + '"') +
     field('address', t('settings.address'), 'type="text" autocomplete="off" value="' + esc(S.settings.address || '') + '"') +
     '<h2 class="sec" style="margin-top:14px">' + t('settings.officialTitle') + '</h2>' +
@@ -2567,7 +2577,7 @@ var HANDLERS = {
   fundout: function (f, fd) { addFundEntry('out', toCents(fd.get('amount')), (fd.get('note') || '').trim()); closeSheet(); render(); toast(t('cash.withdrawn')); },
   supplier: function (f, fd) {
     var name = fd.get('name').trim(); if (!name) throw new Error(t('party.supplierNameRequired'));
-    var s = { id: nid(), name: name, phone: fd.get('phone').trim(), linkedCustomerId: null };
+    var s = { id: nid(), name: name, activity: (fd.get('activity') || '').trim(), phone: fd.get('phone').trim(), linkedCustomerId: null };
     S.suppliers.push(s);
     var d = toCents(fd.get('debt')); if (d > 0) S.ledger.push({ sid: s.id, ts: Date.now(), kind: 'opening', amount: d, note: t('form.priorDebt') });
     var cidSel = parseInt(fd.get('linkCustomer') || '', 10); if (cidSel) linkCustomerSupplier(cidSel, s.id);
@@ -2576,7 +2586,7 @@ var HANDLERS = {
   editSupplier: function (f, fd) {
     var s = supplier(+f.dataset.id); if (!s) return;
     var name = fd.get('name').trim(); if (!name) throw new Error(t('party.supplierNameRequired'));
-    s.name = name; s.phone = (fd.get('phone') || '').trim();
+    s.name = name; s.activity = (fd.get('activity') || '').trim(); s.phone = (fd.get('phone') || '').trim();
     var cidSel = parseInt(fd.get('linkCustomer') || '', 10);
     if (cidSel) linkCustomerSupplier(cidSel, s.id); else clearSupplierLink(s.id);
     save(); closeSheet(); render(); toast(t('party.supplierUpdated'));
@@ -2603,6 +2613,7 @@ var HANDLERS = {
   },
   settingsProfile: function (f, fd) {
     S.settings.shop = (fd.get('shop') || '').trim();
+    S.settings.activity = (fd.get('activity') || '').trim();
     S.settings.phone = (fd.get('phone') || '').trim();
     S.settings.address = (fd.get('address') || '').trim();
     S.settings.rc = (fd.get('rc') || '').trim();

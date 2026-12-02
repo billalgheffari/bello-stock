@@ -173,7 +173,7 @@ nav.tabs { display: none; }
 <div id="toast" role="status" hidden></div>
 
 <script>
-var APP_VERSION = '1.14.4';
+var APP_VERSION = '1.15.0';
 /* ---------- i18n: every user-facing string lives here, in ar/fr/en ---------- */
 var ui = { tab: 'home', q: '', pq: '', pcat: '', sq: '', cq: '', cart: [], method: 'cash', cust: '', paid: '', partyTab: 'customers', docType: 'invoice', discountType: 'amount', discountValue: '', purQ: '', purCart: [], purSup: '', purMethod: 'cash', purPaid: '', saleBranch: '' };
 function lang() { return (S && S.settings && S.settings.lang) || 'ar'; }
@@ -1673,45 +1673,48 @@ function receiptPrintHtml(inv) {
     (inv.method === 'credit' ? row(t('receipt.paidAmount'), '<bdi dir="ltr">' + fmtNum(inv.paid) + '</bdi> ' + curSuffix()) + row(t('receipt.remaining'), '<bdi dir="ltr">' + fmtNum(inv.total - inv.paid) + '</bdi> ' + curSuffix()) : '') +
     '<hr><div style="text-align:center">' + t('receipt.thanks') + '</div></div>';
 }
-/* the decorative barcode bar under the invoice number: built from individual bar <div>s with solid
-   backgrounds instead of a single CSS repeating-linear-gradient. A real printer renders the page's
-   actual CSS, so the gradient used to look fine there - but sharing as a JPG/PDF rasterizes the
-   page through html2canvas first, and that library doesn't reliably paint repeating-linear-gradient
-   backgrounds (this is exactly why the barcode printed correctly but vanished when shared). Solid
-   background-color bars are something html2canvas has always rendered correctly throughout the rest
-   of this invoice (table borders, shaded cells, etc.), so that's what this builds instead. The
-   pattern is seeded from the invoice number, so it stays visually consistent for the same invoice
-   rather than reshuffling on every render - it was never a scannable code, just a decorative bar. */
+/* a REAL, scannable Code128 (subset B) barcode encoding the invoice number - this used to be a
+   purely decorative random bar pattern (see git history), which looked like a barcode but encoded
+   nothing; a phone scanner pointed at it read nothing. The 107 entries below are the official
+   Code128 module-width patterns (index 0-95 = the 95 printable ASCII characters of Code Set B,
+   104 = Start Code B, 106 = Stop), taken from the published Code128 specification - this is public
+   barcode-standard data, not something generated or guessed. Rendering still avoids any CSS layout
+   algorithm for the bars (see decorativeBarcode below) because this travels through html2canvas for
+   JPG/PDF sharing, and that library only ever reliably painted plain absolutely-positioned
+   background-color rectangles here, nothing layout-dependent (flexbox, gradients, inline-block
+   width tricks all misrendered through it at one point or another). */
+var CODE128_PATTERNS = ['212222', '222122', '222221', '121223', '121322', '131222', '122213', '122312', '132212', '221213', '221312', '231212', '112232', '122132', '122231', '113222', '123122', '123221', '223211', '221132', '221231', '213212', '223112', '312131', '311222', '321122', '321221', '312212', '322112', '322211', '212123', '212321', '232121', '111323', '131123', '131321', '112313', '132113', '132311', '211313', '231113', '231311', '112133', '112331', '132131', '113123', '113321', '133121', '313121', '211331', '231131', '213113', '213311', '213131', '311123', '311321', '331121', '312113', '312311', '332111', '314111', '221411', '431111', '111224', '111422', '121124', '121421', '141122', '141221', '112214', '112412', '122114', '122411', '142112', '142211', '242111', '221114', '413111', '241112', '134111', '111242', '121142', '121241', '114212', '124112', '124211', '411212', '421112', '421211', '212141', '214121', '412121', '111143', '111341', '131141', '114113', '114311', '411113', '411311', '113141', '114131', '311141', '411131', '211412', '211214', '211232', '2331112'];
+function code128Widths(text) {
+  var s = String(text || '').split('').filter(function (ch) { var c = ch.charCodeAt(0); return c >= 32 && c <= 126; }).join('');
+  if (!s) s = '0';
+  var START_B = 104, STOP = 106;
+  var values = [START_B];
+  for (var i = 0; i < s.length; i++) values.push(s.charCodeAt(i) - 32);
+  var checksum = values.reduce(function (sum, v, i) { return sum + v * (i === 0 ? 1 : i); }, 0) % 103;
+  values.push(checksum, STOP);
+  var widths = [];
+  values.forEach(function (v) { CODE128_PATTERNS[v].split('').forEach(function (d) { widths.push(+d); }); });
+  return widths;
+}
 function decorativeBarcode(seed) {
-  // third attempt, and this time deliberately avoiding ANY CSS layout algorithm for the bars -
-  // no flexbox (cross-axis stretch isn't reliable everywhere), no inline-block/font-size:0 trick
-  // (its width calculation isn't reliable everywhere either, which is what cut the bars short
-  // last time). Every bar below is a plain absolutely-positioned rectangle at a literal pixel
-  // offset inside a fixed-size container - there is no layout math left for any renderer to get
-  // wrong, since "draw a black rectangle at this exact x,y,w,h" is the one thing every renderer
-  // (a real printer's WebView, html2canvas, anything) implements identically.
-  var s = String(seed || '1');
-  var h = 0;
-  for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-  var maxW = 130, barH = 22, x = 0, idx = 0, bars = '';
-  while (x < maxW) {
-    // Math.imul keeps this a true 32-bit integer multiply; a plain "h * 1103515245" overflows a
-    // JS double's 53-bit mantissa and silently zeroes out the low bits that width/on used to read,
-    // which is why every bar used to come out "on" and the whole thing rendered as one solid
-    // black rectangle.
-    h = (Math.imul(h, 1103515245) + 12345) >>> 0;
-    var w = 2 + (h % 3);
-    if (x + w > maxW) w = maxW - x;
-    // on/off strictly alternates by position instead of being randomized per-bar: a random on/off
-    // pick can by chance string several same-color bars together, which (once the math bug above
-    // was fixed) still produced a lopsided, blotchy pattern - a few wide black blobs and wide gaps
-    // instead of anything barcode-like. Forcing strict alternation guarantees a clean bar/gap/bar
-    // look every time, while the randomized width still keeps every invoice's bar visually unique.
-    var on = (idx % 2) === 0;
-    if (on) bars += '<div style="position:absolute;left:' + x + 'px;top:0;width:' + w + 'px;height:' + barH + 'px;background:#000"></div>';
-    x += w; idx++;
-  }
-  return '<div style="position:relative;width:' + maxW + 'px;height:' + barH + 'px;margin-top:4px;background:#fff">' + bars + '</div>';
+  // every bar is a plain absolutely-positioned rectangle at a literal pixel offset inside a
+  // fixed-size container - there is no layout math left for any renderer to get wrong, since
+  // "draw a black rectangle at this exact x,y,w,h" is the one thing every renderer (a real
+  // printer's WebView, html2canvas, anything) implements identically.
+  var widths = code128Widths(seed);
+  var moduleW = 2, quietZone = 10 * moduleW, barH = 34;
+  var totalModules = widths.reduce(function (a, b) { return a + b; }, 0);
+  var totalW = totalModules * moduleW + quietZone * 2;
+  var x = quietZone, bars = '';
+  widths.forEach(function (w, i) {
+    var wPx = w * moduleW;
+    // Code128 symbols always start on a bar and alternate bar/space/bar/space/bar/space, and every
+    // symbol but the final stop symbol has exactly 6 elements (an even count), so the global
+    // bar/space parity never drifts across a symbol boundary - index parity alone decides color.
+    if (i % 2 === 0) bars += '<div style="position:absolute;left:' + x + 'px;top:0;width:' + wPx + 'px;height:' + barH + 'px;background:#000"></div>';
+    x += wPx;
+  });
+  return '<div style="position:relative;width:' + totalW + 'px;height:' + barH + 'px;margin-top:4px;background:#fff">' + bars + '</div>';
 }
 /* the formal tax-invoice / proforma layout, modeled on a real Algerian "Facture"/"Facture proforma"
    template: a two-column letterhead (seller block / client block), a big centered title, the

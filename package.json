@@ -1,6 +1,6 @@
 {
   "name": "bello-stock",
-  "version": "1.16.0",
+  "version": "1.16.1",
   "private": true,
   "description": "Bello stock - accounting and point of sale for small shops",
   "dependencies": {
